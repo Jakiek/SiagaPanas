@@ -14,7 +14,7 @@ Tabel WBGT ada di **Tabel 7** (hlm. 145) pada ACSM Expert Consensus Statement on
 - Kutipan (Tabel 7, kolom teraklimatisasi, 30.1-32.2): "Limit exercise time to ≤1 h, no conditioning activities"
 
 ## Peringatan
-1. Ada corrigendum dan surat tanggapan (Casa dkk., 2023) terkait proses peer review dan satu anggota penulis yang menyatakan tidak setuju. Perubahan pada Tabel 7 akibat corrigendum **tidak diperiksa**. Cek versi final di situs jurnal sebelum rilis.
+1. Ada corrigendum dan surat tanggapan (Casa dkk., 2023). Sudah diperiksa pada bagian "Corrigendum" di bawah: corrigendum mengoreksi versi 2021, dan makalah 2023 yang kita pakai adalah artikel penggantinya. Isi perubahan pada Tabel 7 tidak terbaca (teks berbayar).
 2. Tabel berlaku untuk atlet dewasa sehat berpakaian short, kaos, sepatu (catatan kaki b); tidak memperhitungkan seragam/perlengkapan pelindung.
 3. Kategori wilayah 3 dipilih berdasarkan catatan kaki c. Ini keputusan pemetaan, bukan angka khusus Indonesia.
 4. Celah desimal: tabel mencetak "30.1 to 32.2" lalu ">32.3". Nilai 32.3 tepat dan 32.25 jatuh di luar keduanya. Usulan: bulatkan WBGT ke 1 desimal, lalu perlakukan **≥32.3 sebagai batalkan** (konservatif).
@@ -57,3 +57,35 @@ Catatan: untuk `belum_terlatih`, level 4 digabung dari dua baris (30.1-32.2 dan 
 
 ## Sumber sekunder (pembanding, bukan dasar seed)
 Artikel "Updated ACSM Heat Index Chart" (sportsdestinations.com/management/health/acsm-heat-safety-guidelines-38034) mengonfirmasi bahwa bagan 2023 membagi 3 kategori wilayah dan membedakan peserta akl. vs belum akl.; konversi °F-nya cocok dengan Kategori 3 di atas (mis. 82.22-86 °F = 27.9-30.0 °C).
+
+## Corrigendum (diperiksa 5 Des 2026)
+
+Tanggal akses: 5 Des 2026. Ini menjawab Peringatan 1.
+
+### Jawaban singkat
+1. **Ada corrigendum resmi, tetapi ia mengoreksi versi 2021, bukan versi 2023.** Makalah 2023 (22(4):134-149) adalah artikel pengganti yang terbit akibat corrigendum itu. Tabel 7 yang kita pakai berasal dari versi pengganti tersebut. Status: terverifikasi (metadata Europe PMC dan Crossref).
+2. **Apakah corrigendum mengubah Tabel 7: tidak terverifikasi.** Teks corrigendum di LWW/Ovid berbayar (HTTP 402) dan Crossref tidak merinci isi perubahan. Tidak ada sumber primer terbaca yang menyebut perubahan angka WBGT. Cuplikan pencarian dari halaman corrigendum mengaitkan keberatan penulis pembangkang dengan pendinginan (rendam air dingin, laju 0,15 °C, kembali ke aktivitas), bukan WBGT; cuplikan itu bukan teks utuh, jadi belum terverifikasi.
+3. **Surat Casa dkk. (2023):** menanggapi artikel 2023 dan corrigendum-nya. Penulisnya menyetujui satu anggota kelompok penulis yang memberi suara tidak setuju atas empat hal yang ia nilai tidak akurat, dan menyayangkan ia tidak diberi ruang membela pendapatnya. Abstrak yang terbaca tidak menyebut WBGT atau Tabel 7. Teks utuh tidak terbaca. Pengaruhnya pada validitas Tabel 7: tidak terverifikasi (tidak ada bukti Tabel 7 dipersoalkan, tetapi tidak terbukti sebaliknya).
+
+### Identitas dokumen
+- Corrigendum: "Corrigendum." *Current Sports Medicine Reports* 22(4):132-133, April 2023. DOI 10.1249/JSR.0000000000001048. PMID 37036462. Jenis: Published Erratum. Europe PMC: "Erratum for" PMID 34524191 (artikel 2021, 20(9):470-484, DOI 10.1249/JSR.0000000000000878). Crossref: entri update-to jenis "correction" untuk DOI 10.1249/jsr.0000000000000878, tanggal 2023-04-01.
+- Artikel pengganti (dipakai proyek): Roberts dkk., 22(4):134-149, April 2023, DOI 10.1249/JSR.0000000000001058, PMID 37036463. Crossref tidak memuat relasi update/corrected-by pada record ini; Europe PMC hanya mencatat "Comment in" surat Casa.
+- Tanggapan penulis: Roberts WO, O'Connor FG. "Exertional Heat Illness Consensus Response." 22(4):150, April 2023. DOI 10.1249/JSR.0000000000001057 (isi tidak terbaca, 402).
+- Surat: Casa DJ dkk. "Letter on the 2023 ACSM Expert Consensus Statement on Exertional Heat Illness." 22(9):336-337, 1 Sep 2023. DOI 10.1249/JSR.0000000000001100. PMID 37678353.
+
+### Kutipan pendek (dari cuplikan pencarian/metadata, bukan teks utuh yang dibuka)
+- Corrigendum (cuplikan halaman ACSM/LWW): "the entire article has been replaced to address the noted changes."
+- Corrigendum (cuplikan): "the threshold for retracting an article was not met" (artikel tidak ditarik).
+- Corrigendum (cuplikan): lima dari enam anggota kelompok penulis menyetujui artikel revisi.
+- Surat Casa (repositori Sacred Heart): "The Corrigendum noted one author cast a dissenting vote of the final publication."
+
+### Sumber
+- https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:37036462%20AND%20SRC:MED&resultType=core&format=json (5 Des 2026)
+- https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:34524191%20AND%20SRC:MED&resultType=core&format=json
+- https://api.crossref.org/works/10.1249/JSR.0000000000001048 ; .../10.1249/JSR.0000000000001058 ; .../10.1249/JSR.0000000000001057
+- https://digitalcommons.sacredheart.edu/pthms_atfac/23 (surat Casa, metadata dan abstrak)
+- https://journals.lww.com/acsm-csmr/Fulltext/2023/04000/Corrigendum.9.aspx (402, tidak terbaca)
+- Halaman ACSM (403), PubMed (cookie wall), PDF khsaa.org dan web.archive.org (tidak terjangkau saat riset): tidak bisa dibuka ulang.
+
+### Kesimpulan untuk placeholder
+Status: **sebagian terverifikasi**. Corrigendum mengoreksi versi 2021 dan versi 2023 adalah penggantinya (terverifikasi); isi perubahan dan dampak pada Tabel 7 tidak terverifikasi. Angka seed dibaca dari versi 2023, jadi tidak ada angka versi 2021 yang terbawa. Untuk menutup celah, pemilik bisa membaca teks corrigendum lewat akses UGM (DOI 10.1249/JSR.0000000000001048).
