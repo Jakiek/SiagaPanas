@@ -54,7 +54,7 @@ Hasilnya dikumpulkan ke "Worksheet Homework Modul 10 – Minimum Viable Product"
 
 WinForms hanya bisa dijalankan di Windows. Pilihannya VM Windows 11 ARM di Mac (VMware Fusion, Parallels, atau UTM) atau PC Windows. Karena logika dipisah ke `SiagaPanas.Core` (target `net10.0`), kalkulasi, layanan cuaca, repositori, dan unit test tetap bisa dikerjakan dan dijalankan di Mac. Hanya UI yang butuh Windows.
 
-[placeholder: perangkat Windows yang dipakai]
+Perangkat Windows: laptop teman, dipakai untuk menjalankan dan menguji UI.
 
 ---
 
@@ -101,7 +101,7 @@ WinForms hanya bisa dijalankan di Windows. Pilihannya VM Windows 11 ARM di Mac (
 
 **Fitur pendukung yang berdampak:** mode offline (cache cuaca di DB dan data contoh), unit test kalkulator, installer/single-file `.exe`.
 
-**Daftar 12 kota Jelajah Kota** disimpan sebagai tabel referensi `kota_referensi` (nama, provinsi, lat, lon), sama polanya dengan `tarif_listrik` SunSaver. [placeholder: pilih 12 kota, mis. ibu kota provinsi dengan suhu tertinggi menurut BMKG]
+**Daftar 12 kota Jelajah Kota** disimpan sebagai tabel referensi `kota_referensi` (nama, provinsi, lat, lon), sama polanya dengan `tarif_listrik` SunSaver. Daftar dan alasannya: `docs/riset/kota-referensi.md` (koordinat dari geocoding Open-Meteo).
 
 **Sengaja tidak dikerjakan:** peta satelit dan mesin grafik buatan sendiri (dua bagian terberat SunSaver; di sini grafik memakai library), Supabase/login cloud, tiga mode penyimpanan sekaligus, dark mode, multi bahasa, dan notifikasi WA/SMS.
 
@@ -132,7 +132,7 @@ Alur: **Halaman (UI) → Layanan (Core) → Repositori (Data) → PostgreSQL**. 
 | Driver | Npgsql (SunSaver: 9.0.3; pakai versi terbaru yang mendukung .NET 10) | Query selalu terparameter |
 | HTTP/JSON | `HttpClient` + `System.Text.Json` | Bawaan .NET |
 | Grafik | ScottPlot.WinForms | Menghindari GDI+ buatan sendiri seperti SunSaver |
-| PDF | QuestPDF. [placeholder: syarat lisensi] | |
+| PDF | QuestPDF, Community License (`QuestPDF.Settings.License = LicenseType.Community`; lihat `docs/riset/lisensi-dan-batas.md`) | |
 | Web API | ASP.NET Core Minimal API + OpenAPI bawaan (`AddOpenApi`, `/openapi/v1.json`) | Bawaan .NET, berjalan di Mac dan Windows; pola sama dengan `SunSaver.Api` |
 | Test | xUnit; test API memakai `WebApplicationFactory` (paket `Microsoft.AspNetCore.Mvc.Testing`) | |
 | Rilis | `dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` (sama dengan SunSaver), dibungkus skrip `paket/`. **Terbukti bisa dari Mac** (uji 5 Des 2026: project WinForms di-publish dengan `-p:EnableWindowsTargeting=true` menghasilkan `.exe` Windows). Opsional Inno Setup | |
@@ -152,7 +152,7 @@ Alur: **Halaman (UI) → Layanan (Core) → Repositori (Data) → PostgreSQL**. 
 | `IMetodePenilaian` | interface | `PenilaianRisiko Nilai(PembacaanCuaca, Kegiatan?)`; implementasinya `MetodeHeatIndex` (kegiatan umum) dan `MetodeWbgt` (kegiatan olahraga). Pola *strategy*: metode dipilih sesuai jenis kegiatan. |
 | `KalkulatorWbgt` | static | sWBGT dari suhu dan tekanan uap air (§6) |
 | `Koordinat` | record | Validasi lat/lon di konstruktor |
-| `KelompokRentan`, `Kegiatan`, `Insiden` | class | Property dengan validasi; `Kegiatan.BentrokDengan(...)` |
+| `KelompokRentan`, `Kegiatan`, `Insiden` | class | Property dengan validasi; pengecekan bentrok dan jam aman ada di `PerencanaKegiatan` (Core/Penilaian) |
 | `PembacaanCuaca`, `PenilaianRisiko` | record | Data immutable (pola record SunSaver) |
 | `KalkulatorHeatIndex` | static | Fungsi murni (pola `Kalkulasi/` SunSaver) |
 | `PenilaiRisiko`, `PerencanaKegiatan` | class | Penentuan level dan pencarian jam aman |
@@ -191,9 +191,9 @@ Alur: **Halaman (UI) → Layanan (Core) → Repositori (Data) → PostgreSQL**. 
 | `pembacaan_cuaca` | `id`, `lokasi_id` FK CASCADE, `waktu`, `suhu_c`, `kelembapan` 0–100, `suhu_semu_c`, `indeks_uv`, `diambil_pada`, UNIQUE(lokasi_id, waktu). Sekaligus jadi cache offline. |
 | `penilaian_risiko` | `id`, `lokasi_id` FK CASCADE, `kegiatan_id` FK NULL, `waktu`, `metode` CHECK ('heat_index','wbgt'), `nilai_c` (heat index atau WBGT), `level_dasar`, `level_efektif`, `dibuat_pada` |
 | `ambang_risiko` | `level` PK 0–4, `nama`, `hi_min_c`, `hi_max_c`, `warna_hex` (untuk heat index) |
-| `ambang_wbgt` | `id`, `profil_peserta` CHECK ('terlatih','belum_terlatih'), `level` FK→ambang_risiko, `wbgt_min_c`, `wbgt_max_c`, `aksi_singkat` (normal / batasi durasi / sangat batasi / batalkan), UNIQUE(profil_peserta, level). [placeholder: angka dari ACSM 2023] |
+| `ambang_wbgt` | `id`, `profil_peserta` CHECK ('terlatih','belum_terlatih'), `level` FK→ambang_risiko, `wbgt_min_c`, `wbgt_max_c`, `aksi_singkat` UNIQUE(profil_peserta, level). Isi: ACSM 2023 Tabel 7, Kategori 3 (`docs/riset/wbgt-acsm-2023.md`) |
 | `kota_referensi` | `id`, `nama`, `provinsi`, `lat`/`lon` CHECK rentang; berisi 12 kota (seed) untuk Jelajah Kota |
-| `aksi_rekomendasi` | `id`, `jenis_lokasi`, `level` FK, `urutan`, `teks`. [placeholder: sumber isi (WHO/Kemenkes)] |
+| `aksi_rekomendasi` | `id`, `jenis_lokasi`, `level` FK, `urutan`, `teks`, `sumber`. Isi: 51 butir bersumber CDC/OSHA/NIOSH/ACSM/Kemenkes (`docs/riset/aksi-rekomendasi.md`) |
 | `checklist_aksi` | `id`, `lokasi_id` FK CASCADE, `tanggal`, `aksi_id` FK, `selesai`, `dicentang_oleh` FK, `waktu_centang`, UNIQUE(lokasi_id, tanggal, aksi_id) |
 | `insiden` | `id`, `lokasi_id` FK CASCADE, `waktu`, `kategori` CHECK, `jumlah_orang` ≥1, `tindakan`, `dicatat_oleh` FK |
 
@@ -219,7 +219,7 @@ T dalam °F, RH dalam %.
 
 `apparent_temperature` dari Open-Meteo ditampilkan sebagai pembanding saja.
 
-[placeholder: 5–10 nilai acuan tabel NWS untuk unit test]
+Nilai acuan unit test: 8 titik bagan resmi NWS (`docs/riset/heat-index-nws.md`).
 
 ### Level risiko (kategori NOAA)
 
@@ -231,13 +231,13 @@ T dalam °F, RH dalam %.
 | 3 | Bahaya | 39,4 – 51,7 |
 | 4 | Bahaya Ekstrem | ≥ 51,7 |
 
-[placeholder: ganti dengan kategori resmi BMKG/Kemenkes bila ada]
+Tidak ditemukan kategori heat index resmi BMKG/Kemenkes (`docs/riset/kategori-panas-indonesia.md`), jadi kategori NOAA dipakai. Untuk tempat kerja, Permenaker 5/2018 memuat batas WBGT kerja sebagai rujukan tambahan.
 
 ### WBGT untuk kegiatan olahraga
 
 - **Rumus pendekatan (sWBGT, dipakai Biro Meteorologi Australia):** `WBGT ≈ 0,567·T + 0,393·e + 3,94`, dengan T = suhu udara (°C) dan e = tekanan uap air (hPa) = `RH/100 × 6,105 × exp(17,27·T / (237,7 + T))` ([arXiv 2025](https://arxiv.org/pdf/2509.17526), [Wikipedia](https://en.wikipedia.org/wiki/Wet-bulb_globe_temperature)).
 - **Keterbatasan (wajib ditulis di halaman Tentang):** rumus ini mengasumsikan radiasi cukup tinggi dan angin lemah. Hasilnya cenderung terlalu tinggi saat mendung, berangin, atau matahari rendah, dan sedikit terlalu rendah saat terik dengan kelembapan rendah. Untuk keputusan keselamatan, ini adalah **perkiraan konservatif**, bukan pengganti alat ukur WBGT di lapangan.
-- **Ambang aksi:** dibedakan berdasarkan `profil_peserta` (konsensus ACSM 2023 memisahkan peserta terlatih dan sudah beradaptasi dari peserta belum terlatih). Contoh dari sumber sekunder: ≤27,8°C normal; 27,9–30,0 batasi durasi; 30,1–32,2 sangat batasi; ≥32,3 batalkan ([NSCA](https://www.nsca.com/contentassets/f3f45ece51dd42dc835124ced9cbd490/coach-8.1.1-the-thermal-outdoor-environment-in-track-and-field-best-practices-recommendations-for-minimizing-risks.pdf)). [placeholder: ambil angka final per profil dari dokumen ACSM 2023 asli]
+- **Ambang aksi:** ACSM 2023 Expert Consensus Statement, Tabel 7, Kategori wilayah 3 (iklim lembap subtropis/tropis; `docs/riset/wbgt-acsm-2023.md`). WBGT dibulatkan 1 desimal, batas tercetak inklusif. **Belum terlatih/belum aklimatisasi:** ≤18,3 normal; 18,4–25,6 tambah istirahat; 25,7–27,8 kurangi intensitas dan durasi; 27,9–30,0 istirahat:kerja 1:1; ≥30,1 batalkan. **Terlatih/aklimatisasi:** ≤25,6 normal; 25,7–27,8 tambah istirahat; 27,9–30,0 durasi <2 jam; 30,1–32,2 maks. 1 jam; ≥32,3 batalkan. Corrigendum ACSM belum diperiksa (lihat file riset).
 - **Pemilihan metode:** kegiatan dengan `jenis_olahraga` terisi memakai `MetodeWbgt`; selain itu memakai `MetodeHeatIndex`. Dashboard lokasi umum tetap menampilkan heat index.
 
 ### Level efektif
@@ -260,7 +260,7 @@ Cari jendela waktu pertama sepanjang durasi kegiatan yang semua jamnya `level_ef
 - **Geocoding:** `https://geocoding-api.open-meteo.com/v1/search?name=..&language=id&count=5`. SunSaver memakai Nominatim; boleh dipilih salah satu.
 - **Kondisi saat ini:** parameter `current=temperature_2m,relative_humidity_2m,apparent_temperature,uv_index` pada endpoint yang sama, dipanggil ulang tiap 10 menit saat Dashboard terbuka (timer, tanpa memblokir UI).
 - **Jelajah Kota:** Open-Meteo menerima beberapa koordinat sekaligus (`latitude=a,b,c&longitude=x,y,z`), jadi 12 kota cukup 1 request. Hasilnya di-cache di disk atau DB seperti SunSaver.
-- Tanpa API key. [placeholder: batas pemakaian Open-Meteo]
+- Tanpa API key. Batas: 600/menit, 5.000/jam, 10.000/hari, nonkomersial, atribusi CC BY 4.0 wajib (`docs/riset/lisensi-dan-batas.md`).
 - Hasil di-UPSERT ke `pembacaan_cuaca`. Jika request gagal atau timeout (10 detik), aplikasi memakai data terakhir dan menampilkan label "Data terakhir: …".
 
 ### 7b. API yang disediakan (`SiagaPanas.Api`)
@@ -286,7 +286,7 @@ Batasan desain:
 
 ## 8. Isi GitHub akhir (deliverable, mengikuti susunan README SunSaver)
 
-Repo publik `SiagaPanas`. Branch kerja diberi nama NIU dan digabung ke `main` lewat PR. [placeholder: NIU]
+Repo publik `SiagaPanas`. Branch kerja diberi nama NIU dan digabung ke `main` lewat PR. NIU 543697, branch kerja `543697`.
 
 README berisi, berurutan:
 1. Identitas: nama produk, tagline, nama, NIU, peran (kamu memegang architect, backend, dan frontend).
@@ -317,7 +317,7 @@ Selain README:
   - Kepala tabel: nama aplikasi, tanggal pengujian, penguji.
   - Kolom: No., halaman yang diuji, aksi aktor, reaksi sistem (benar / salah), hasil (Sesuai / Tidak Sesuai).
   - Isi minimal: kasus positif dan negatif untuk setiap halaman dan dialog, plus setiap endpoint API.
-  - Dijalankan pada build Release di Windows. [placeholder: format tabel persis dari `MODUL 10 - FIX.pdf` hlm. 4–6 dan 11]
+  - Dijalankan pada build Release di Windows. Format sesuai `MODUL 10 - FIX.pdf` hlm. 4–6 dan 11: kepala (Tanggal Pengujian, Nama Aplikasi, Tester), kolom No., Halaman Yang Diuji, Aksi Aktor, Reaksi Sistem (Benar / Salah), Hasil (Sesuai ( ) / Tidak Sesuai ( )), dikelompokkan per bagian.
 - **GitHub Release v1.0** berisi `SiagaPanas-1.0.zip`. Ini juga mencakup "informasi akses untuk demo produk".
 
 ---
@@ -446,16 +446,11 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 
 ## 11. Placeholder terbuka
 
-- [placeholder: perangkat Windows]
-- [placeholder: NIU]
-- [placeholder: kategori bahaya panas resmi BMKG/Kemenkes]
-- [placeholder: sumber isi `aksi_rekomendasi`]
-- [placeholder: daftar 12 kota untuk Jelajah Kota]
-- [placeholder: angka ambang WBGT per profil peserta dari dokumen ACSM 2023 asli]
+Sudah terjawab (5 Des 2026, lihat `docs/riset/`): NIU, perangkat Windows, kategori resmi Indonesia (tidak ada → NOAA), sumber `aksi_rekomendasi`, 12 kota, ambang WBGT ACSM 2023, nilai acuan NWS, lisensi QuestPDF dan batas Open-Meteo, format tabel black-box.
+
+Masih terbuka:
+- [placeholder: corrigendum ACSM 2023 terhadap Tabel 7]
 - [placeholder: fitur heat/WBGT di Garmin/Strava untuk analisis pesaing]
-- [placeholder: rujukan aturan kelompok rentan]
-- [placeholder: nilai acuan NWS untuk test]
-- [placeholder: lisensi QuestPDF dan batas pemakaian Open-Meteo]
+- [placeholder: rujukan medis aturan kenaikan level untuk kelompok rentan]
 - [placeholder: format dan tanggal responsi]
 - [placeholder: cara pengumpulan MVP Modul 10 untuk pengerjaan mandiri (worksheet atau cukup repo/Release)]
-- [placeholder: format tabel black-box persis dari `MODUL 10 - FIX.pdf` hlm. 4–6 dan 11]
