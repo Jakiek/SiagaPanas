@@ -1,0 +1,16 @@
+# PostgreSQL untuk pengembangan di Mac/Linux (di Windows boleh memakai PostgreSQL terpasang biasa).
+# Jalankan: docker compose up -d   →   lalu muat skrip: bash alat/siapkan-db.sh
+services:
+  postgres:
+    image: postgres:17
+    container_name: siagapanas-pg
+    environment:
+      POSTGRES_DB: siagapanas
+      POSTGRES_PASSWORD: siagapanas_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - siagapanas-pg-data:/var/lib/postgresql/data
+
+volumes:
+  siagapanas-pg-data:
