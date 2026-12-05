@@ -332,7 +332,7 @@ Selain README:
 
 Satu fase diakhiri satu PR ke `main` dengan deskripsi singkat. Commit kecil dan sering; jangan menumpuk semua kode di minggu terakhir seperti SunSaver.
 
-Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac, menjalankan dan menguji UI di laptop Windows.
+Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac, menjalankan dan menguji UI di laptop Windows .
 
 ### Fase 0: Persiapan [Mac]
 - [ ] Mac: .NET 10 SDK (sudah ada), Docker untuk PostgreSQL 17/18. Laptop Windows disiapkan saat sesi UI pertama
@@ -445,10 +445,10 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 6. Bagaimana mencegah SQL injection? Kenapa memakai fungsi di database?
 7. Jelaskan relasi di ERD dan alasan memakai ON DELETE CASCADE.
 8. Apa bedanya dengan SunSaver atau aplikasi cuaca biasa?
-10. Apa keterbatasan aplikasi ini dan rencana pengembangannya?
-11. Kenapa membuat Web API sendiri, padahal sudah memakai Open-Meteo? (Open-Meteo memberi data mentah; SiagaPanas.Api memberi hasil olahan seperti level risiko, WBGT, dan jam aman untuk aplikasi lain.) Kenapa API-nya tanpa login?
-12. Bagaimana kamu menguji aplikasimu? (unit test Core, uji SQL, test API, uji black-box format Lab 10.2)
-13. Bagaimana cara orang lain memasang aplikasimu? (zip Release + `PANDUAN_PENGGUNAAN.md`)
+9. Apa keterbatasan aplikasi ini dan rencana pengembangannya?
+10. Kenapa membuat Web API sendiri, padahal sudah memakai Open-Meteo? (Open-Meteo memberi data mentah; SiagaPanas.Api memberi hasil olahan seperti level risiko, WBGT, dan jam aman untuk aplikasi lain.) Kenapa API-nya tanpa login?
+11. Bagaimana kamu menguji aplikasimu? (unit test Core, uji SQL, test API, uji black-box format Lab 10.2)
+12. Bagaimana cara orang lain memasang aplikasimu? (zip Release + `PANDUAN_PENGGUNAAN.md`)
 
 ---
 

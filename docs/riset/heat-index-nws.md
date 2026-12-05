@@ -47,4 +47,4 @@ Catatan: halaman memberi "103-124" lalu "125 atau lebih"; nilai di antara 124 da
 | 8 | 96 | 65 | 121 | 49.44 | 121.03 | Danger |
 
 Contoh teks resmi NWS: 96 °F/65% = 121 °F (baris 8); Amarillo: 100 °F/55% = 124 °F (regresi 123.64) dan 100 °F/15% = 96 °F (regresi 95.85; RH 15 > 13, jadi tanpa penyesuaian).
-Perhatian: nilai bagan dibaca dari gambar resolusi rendah secara manual dan seluruhnya cocok dengan regresi, namun sebaiknya pembaca memeriksa ulang terhadap gambar.
+Perhatian: nilai bagan dibaca manual dari gambar resolusi rendah dan seluruhnya cocok dengan regresi, namun sebaiknya pembaca memeriksa ulang terhadap gambar.
