@@ -22,7 +22,8 @@ Konversi dilakukan di satu tempat: `SiagaPanas.Core.Model.KodeDb` (`KeDb(enum)` 
 ## Aturan risiko
 
 - **Heat index (kegiatan umum dan dashboard):** level dasar menurut kategori NOAA (°C): Aman < 26,7; Waspada 26,7–32,2; Sangat Waspada 32,2–39,4; Bahaya 39,4–51,7; Bahaya Ekstrem ≥ 51,7. Batas bawah inklusif.
-- **WBGT (kegiatan dengan `JenisOlahraga` terisi):** sWBGT BoM, level dan aksi dari tabel `ambang_wbgt` per `ProfilPeserta`. Profil kosong diperlakukan sebagai `BelumTerlatih` (konservatif).
+- **WBGT (kegiatan dengan `JenisOlahraga` terisi):** level dan aksi dari tabel `ambang_wbgt` per `ProfilPeserta`. Profil kosong diperlakukan sebagai `BelumTerlatih` (konservatif).
+  - Rumus per jam (perubahan 5 Des 2026, `KalkulatorWbgt.HitungC(t, rh, dni)`): jika DNI ≥ 120 W/m² atau radiasi tidak diketahui, pakai sWBGT BoM; jika tidak, pakai WBGT teduh `0,7·Tw(Stull 2011) + 0,3·T`. Sumber: `docs/riset/wbgt-teduh.md`.
   - Sumbernya ACSM 2023 Tabel 7, Kategori wilayah 3 (`docs/riset/wbgt-acsm-2023.md`). Setiap profil punya 5 pita (level 0–4) dengan batas **tercetak** di resolusi 0,1 °C: `wbgt_min_c` dan `wbgt_max_c` inklusif. Pita pertama mulai di 0, pita terakhir `max = NULL`.
   - Pencarian: WBGT dibulatkan ke 1 desimal (`MidpointRounding.AwayFromZero`), lalu dicari pita dengan `min ≤ v ≤ max`. Pita harus bersambung: `min` berikutnya = `max` sebelumnya + 0,1.
   - Belum terlatih: 0–18,3 / 18,4–25,6 / 25,7–27,8 / 27,9–30,0 / ≥ 30,1 (batalkan). Terlatih: 0–25,6 / 25,7–27,8 / 27,9–30,0 / 30,1–32,2 / ≥ 32,3 (batalkan).

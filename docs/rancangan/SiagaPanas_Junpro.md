@@ -96,7 +96,7 @@ Perangkat Windows: laptop teman, dipakai untuk menjalankan dan menguji UI.
 | H3 | **Jadwal Kegiatan** | CRUD kegiatan. Kegiatan olahraga punya **jenis olahraga** (lari, sepak bola/futsal, bersepeda, hiking, lainnya), **profil peserta** (terlatih / belum terlatih), dan durasi. Label bentrok dengan metode penilaian yang dipakai (heat index atau WBGT), tombol **Sarankan jam aman** | Wajib + fitur unggulan |
 | H4 | **Aksi & Insiden** | Tab *Checklist Harian*: aksi sesuai level dan jenis lokasi, dicentang petugas. Tab *Insiden*: catat dan lihat insiden (pingsan, dehidrasi, dll.) | Nilai plus |
 | H5 | **Jelajah Kota** | Peringkat risiko panas 7 hari di 12 kota Indonesia (tabel dan grafik). Klik dua kali untuk menambahkan kota sebagai lokasi. Padanan "Jelajah Data" SunSaver. | Nilai plus |
-| H6 | **Laporan** | Ringkasan bulanan (hari per level, insiden, kegiatan dipindah) dan **Ekspor PDF** | Wajib (ringkasan) + plus (PDF) |
+| H6 | **Laporan** | Ringkasan bulanan per lokasi (hari per level, insiden, kegiatan dipindah) dan **Ekspor PDF**. Tanpa opsi "semua lokasi" (keputusan 5 Des 2026: `IRepositoriLaporan` menerima satu `lokasiId`) | Wajib (ringkasan) + plus (PDF) |
 | H7 | **Tentang** | Metodologi heat index, tabel ambang, referensi, disclaimer | Wajib (setara "Tentang" SunSaver) |
 
 **Fitur pendukung yang berdampak:** mode offline (cache cuaca di DB dan data contoh), unit test kalkulator, installer/single-file `.exe`.
@@ -239,6 +239,11 @@ Tidak ditemukan kategori heat index resmi BMKG/Kemenkes (`docs/riset/kategori-pa
 - **Keterbatasan (wajib ditulis di halaman Tentang):** rumus ini mengasumsikan radiasi cukup tinggi dan angin lemah. Hasilnya cenderung terlalu tinggi saat mendung, berangin, atau matahari rendah, dan sedikit terlalu rendah saat terik dengan kelembapan rendah. Untuk keputusan keselamatan, ini adalah **perkiraan konservatif**, bukan pengganti alat ukur WBGT di lapangan.
 - **Ambang aksi:** ACSM 2023 Expert Consensus Statement, Tabel 7, Kategori wilayah 3 (iklim lembap subtropis/tropis; `docs/riset/wbgt-acsm-2023.md`). WBGT dibulatkan 1 desimal, batas tercetak inklusif. **Belum terlatih/belum aklimatisasi:** ≤18,3 normal; 18,4–25,6 tambah istirahat; 25,7–27,8 kurangi intensitas dan durasi; 27,9–30,0 istirahat:kerja 1:1; ≥30,1 batalkan. **Terlatih/aklimatisasi:** ≤25,6 normal; 25,7–27,8 tambah istirahat; 27,9–30,0 durasi <2 jam; 30,1–32,2 maks. 1 jam; ≥32,3 batalkan. Corrigendum ACSM belum diperiksa (lihat file riset).
 - **Pemilihan metode:** kegiatan dengan `jenis_olahraga` terisi memakai `MetodeWbgt`; selain itu memakai `MetodeHeatIndex`. Dashboard lokasi umum tetap menampilkan heat index.
+- **Perubahan 5 Des 2026 (disetujui pemilik): WBGT siang/malam.** sWBGT murni membuat malam lembap Indonesia hampir selalu "batalkan", karena rumusnya mengasumsikan ada radiasi matahari. Maka `KalkulatorWbgt` memilih rumus per jam:
+  - Jam bermatahari, yaitu radiasi langsung (DNI) ≥ 120 W/m² (batas *sunshine* WMO), **atau radiasi tidak diketahui** (pilihan konservatif): sWBGT BoM seperti di atas.
+  - Jam lainnya: **WBGT teduh** `0,7·Tw + 0,3·T`, turunan rumus ISO 7243 tanpa beban surya dengan asumsi suhu bola hitam ≈ suhu udara. Tw (suhu bola basah) dihitung dengan rumus Stull (2011).
+  - DNI diambil dari Open-Meteo (`direct_normal_irradiance`). Ambang aksi ACSM tidak berubah.
+  - Keterbatasan: koefisien Stull dikonfirmasi dari sumber sekunder (makalah AMS terblokir), dan Tw psikrometrik dipakai sebagai pengganti Tnw tanpa koreksi bias. Detail dan contoh hitung: `docs/riset/wbgt-teduh.md`. Ditulis juga di halaman Tentang.
 
 ### Level efektif
 
@@ -256,7 +261,7 @@ Cari jendela waktu pertama sepanjang durasi kegiatan yang semua jamnya `level_ef
 
 ### 7a. API yang dipakai (Open-Meteo)
 
-- **Prakiraan:** `https://api.open-meteo.com/v1/forecast?latitude=..&longitude=..&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,uv_index&forecast_days=7&past_days=..&timezone=Asia/Jakarta`
+- **Prakiraan:** `https://api.open-meteo.com/v1/forecast?latitude=..&longitude=..&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,uv_index,direct_normal_irradiance&forecast_days=7&past_days=..&timezone=Asia/Jakarta`
 - **Geocoding:** `https://geocoding-api.open-meteo.com/v1/search?name=..&language=id&count=5`. SunSaver memakai Nominatim; boleh dipilih salah satu.
 - **Kondisi saat ini:** parameter `current=temperature_2m,relative_humidity_2m,apparent_temperature,uv_index` pada endpoint yang sama, dipanggil ulang tiap 10 menit saat Dashboard terbuka (timer, tanpa memblokir UI).
 - **Jelajah Kota:** Open-Meteo menerima beberapa koordinat sekaligus (`latitude=a,b,c&longitude=x,y,z`), jadi 12 kota cukup 1 request. Hasilnya di-cache di disk atau DB seperti SunSaver.
@@ -272,7 +277,7 @@ Nilai tambahnya: perhitungan risiko panas SiagaPanas bisa dipakai aplikasi lain 
 | `GET /api/kesehatan` | Status dan waktu server |
 | `GET /api/kota` | 12 kota referensi (dari `kota_referensi`) |
 | `GET /api/risiko?lat=&lon=&rentan=` | Prakiraan per jam 7 hari: suhu, kelembapan, heat index, level dasar dan efektif |
-| `GET /api/wbgt?lat=&lon=&profil=terlatih\|belum_terlatih` | sWBGT per jam beserta aksi (normal / batasi / sangat batasi / batalkan) |
+| `GET /api/wbgt?lat=&lon=&profil=terlatih\|belum_terlatih` | WBGT per jam (sWBGT saat bermatahari, WBGT teduh saat tidak) beserta aksi (normal / batasi / sangat batasi / batalkan) |
 | `GET /api/jam-aman?lat=&lon=&mulai=&durasi_jam=&profil=` | Saran jam aman terdekat; `profil` diisi untuk kegiatan olahraga |
 | `GET /api/jelajah` | Peringkat risiko 12 kota minggu ini |
 
@@ -331,53 +336,53 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 ### Fase 0: Persiapan [Mac]
 - [ ] Mac: .NET 10 SDK (sudah ada), Docker untuk PostgreSQL 17/18. Laptop Windows disiapkan saat sesi UI pertama
 - [ ] Repo `SiagaPanas` (publik), branch NIU, `.gitignore`, `.gitattributes`, README kerangka, `_config.yml`
-- [ ] Solution dengan 5 project (§3), lalu `Program.cs` yang membuka form kosong
+- [x] Solution dengan 5 project (§3), lalu `Program.cs` yang membuka form kosong
 - **Selesai jika:** semua project ter-build di Mac (App dengan `-p:EnableWindowsTargeting=true`), `dotnet test` hijau, Pages aktif
 
 ### Fase 1: Core [Mac]
-- [ ] Model domain dan pilar OOP (§4)
-- [ ] `KalkulatorHeatIndex`, `KalkulatorWbgt`, `MetodeHeatIndex`/`MetodeWbgt`, `PenilaiRisiko`, `PerencanaKegiatan` beserta unit test (nilai acuan NWS, contoh hitung sWBGT, batas level per profil peserta, jam aman ada/tidak ada)
-- [ ] `OpenMeteoPenyediaCuaca`, geocoding, `CachePenyediaCuaca`
+- [x] Model domain dan pilar OOP (§4)
+- [x] `KalkulatorHeatIndex`, `KalkulatorWbgt`, `MetodeHeatIndex`/`MetodeWbgt`, `PenilaiRisiko`, `PerencanaKegiatan` beserta unit test (nilai acuan NWS, contoh hitung sWBGT, batas level per profil peserta, jam aman ada/tidak ada)
+- [x] `OpenMeteoPenyediaCuaca`, geocoding, `CachePenyediaCuaca`
 - **Selesai jika:** semua test hijau dan layanan cuaca mengembalikan data asli
 
 ### Fase 2: Database [Mac]
-- [ ] `setup.sql`, `functions.sql`, `seed.sql` (akun demo, 3 lokasi contoh, data cuaca contoh)
-- [ ] `tests/uji_db.sql`
+- [x] `setup.sql`, `functions.sql`, `seed.sql` (akun demo, 3 lokasi contoh, data cuaca contoh)
+- [x] `tests/uji_db.sql`
 - [ ] ERD (gambar) untuk README
 - **Selesai jika:** DB bisa dibuat ulang dari nol dengan `psql -f` (PostgreSQL di Docker) dan uji lulus
 
 ### Fase 3: Data layer [Mac]
-- [ ] `RepositoriBasis<T>` dan repositori per tabel (memanggil fungsi DB, terparameter)
-- [ ] Login dengan PBKDF2
+- [x] `RepositoriBasis<T>` dan repositori per tabel (memanggil fungsi DB, terparameter)
+- [x] Login dengan PBKDF2
 - **Selesai jika:** CRUD semua tabel jalan dari test integrasi
 
 ### Fase 3b: Web API [Mac]
-- [ ] Project `SiagaPanas.Api` dengan 6 endpoint (§7b), OpenAPI bawaan, validasi input
-- [ ] Test API dengan `WebApplicationFactory` (berhasil dan input salah per endpoint), file `SiagaPanas.Api.http`
+- [x] Project `SiagaPanas.Api` dengan 6 endpoint (§7b), OpenAPI bawaan, validasi input
+- [x] Test API dengan `WebApplicationFactory` (berhasil dan input salah per endpoint), file `SiagaPanas.Api.http`
 - **Selesai jika:** `dotnet test` hijau dan `curl` ke `/api/risiko` dan `/api/jam-aman` mengembalikan data asli
 
 ### Fase 4: UI kerangka [Mac + Windows]
-- [ ] `Tema`, kontrol dasar (tombol, kartu, snackbar), `HalamanBasis`, `DialogBasis`
-- [ ] Shell utama dengan sidebar sesuai `MenuTersedia()`, Dialog Masuk, Dialog Pengaturan (uji koneksi)
+- [x] `Tema`, kontrol dasar (tombol, kartu, snackbar), `HalamanBasis`, `DialogBasis`
+- [x] Shell utama dengan sidebar sesuai `MenuTersedia()`, Dialog Masuk, Dialog Pengaturan (uji koneksi)
 - **Selesai jika:** login lalu berpindah ke 7 halaman (masih kosong)
 
 ### Fase 5: Halaman inti [Mac + Windows]
-- [ ] H2 Lokasi Saya (CRUD dan kelompok rentan, validasi, peringatan perubahan belum disimpan)
-- [ ] H1 Dashboard (kartu kondisi saat ini dengan refresh 10 menit, kartu level, grafik ScottPlot)
-- [ ] H3 Jadwal Kegiatan (field jenis olahraga dan profil peserta, cek bentrok sesuai metode, **Sarankan jam aman**)
-- [ ] H7 Tentang
+- [x] H2 Lokasi Saya (CRUD dan kelompok rentan, validasi, peringatan perubahan belum disimpan)
+- [x] H1 Dashboard (kartu kondisi saat ini dengan refresh 10 menit, kartu level, grafik ScottPlot)
+- [x] H3 Jadwal Kegiatan (field jenis olahraga dan profil peserta, cek bentrok sesuai metode, **Sarankan jam aman**)
+- [x] H7 Tentang
 - **Selesai jika:** alur "tambah lokasi → lihat risiko → jadwalkan kegiatan → dapat saran" lancar
 
 ### Fase 6: Halaman pelengkap [Mac + Windows]
-- [ ] H4 Aksi & Insiden: tab Checklist Harian (isi `aksi_rekomendasi` bersumber) dan tab Insiden
-- [ ] H5 Jelajah Kota (seed `kota_referensi`, 1 request multi-koordinat, tabel peringkat dan grafik, klik dua kali untuk tambah sebagai lokasi)
-- [ ] H6 Laporan dan Ekspor PDF
-- [ ] Kelola pengguna (Admin) di Dialog Pengaturan
+- [x] H4 Aksi & Insiden: tab Checklist Harian (isi `aksi_rekomendasi` bersumber) dan tab Insiden
+- [x] H5 Jelajah Kota (seed `kota_referensi`, 1 request multi-koordinat, tabel peringkat dan grafik, klik dua kali untuk tambah sebagai lokasi)
+- [x] H6 Laporan dan Ekspor PDF
+- [x] Kelola pengguna (Admin) di Dialog Pengaturan
 - **Selesai jika:** login sebagai Petugas hanya melihat menu yang diizinkan
 
 ### Fase 7: Ketahanan, kemasan, dan uji black-box [Mac + Windows]
-- [ ] [Mac] Mode offline (logika cache), log galat, pesan error ramah, semua teks UTF-8
-- [ ] [Mac] Skrip `paket/` (§8): publish App + Api single-file, salin SQL, panduan, dan `.bat`, lalu zip
+- [x] [Mac] Mode offline (logika cache), log galat, pesan error ramah, semua teks UTF-8
+- [x] [Mac] Skrip `paket/` (§8): publish App + Api single-file, salin SQL, panduan, dan `.bat`, lalu zip
 - [ ] [Mac] Susun tabel kasus uji black-box di `docs/uji-blackbox.md` (positif dan negatif per halaman, dialog, dan endpoint)
 - [ ] [Windows] Jalankan uji black-box pada build Release dari zip paket, isi kolom reaksi sistem dan hasil
 - [ ] [Windows] Uji mode offline (cabut internet saat aplikasi jalan) dan uji instalasi bersih dari zip mengikuti `PANDUAN_PENGGUNAAN.md`
