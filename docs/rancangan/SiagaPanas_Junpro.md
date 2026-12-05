@@ -399,11 +399,13 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 - [ ] Skrip demo dan persiapan H-1 (§10), video cadangan
 - [ ] Slide singkat (masalah, solusi, arsitektur, OOP, database, demo, keterbatasan)
 - [ ] Latihan pertanyaan (§10)
-- [ ] [placeholder: format dan tanggal responsi]
+- [ ] Responsi Selasa, 9 Des 2026: live demo, lalu presentasi PPT, lalu tanya jawab
 
 ---
 
 ## 10. Mekanisme demo & pertanyaan penguji
+
+**Format responsi: Selasa, 9 Des 2026.** Urutannya live demo aplikasi, lalu presentasi PPT, lalu tanya jawab (keputusan pemilik, 5 Des 2026).
 
 ### Persiapan H-1
 - Jalankan `seed.sql` dari nol.
@@ -453,9 +455,9 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 
 Sudah terjawab (5 Des 2026, lihat `docs/riset/`): NIU, perangkat Windows, kategori resmi Indonesia (tidak ada → NOAA), sumber `aksi_rekomendasi`, 12 kota, ambang WBGT ACSM 2023, nilai acuan NWS, lisensi QuestPDF dan batas Open-Meteo, format tabel black-box.
 
+Diputuskan (5 Des 2026): responsi 9 Des 2026 (live demo → PPT → tanya jawab); worksheet MVP Modul 10 terlewat, jadi bukti MVP cukup di repo: GitHub Release v1.0 berisi zip paket, `PANDUAN_PENGGUNAAN.md`, dan tabel uji black-box `docs/uji-blackbox.md` (tetap dikerjakan).
+
 Masih terbuka:
 - [placeholder: corrigendum ACSM 2023 terhadap Tabel 7]
 - [placeholder: fitur heat/WBGT di Garmin/Strava untuk analisis pesaing]
 - [placeholder: rujukan medis aturan kenaikan level untuk kelompok rentan]
-- [placeholder: format dan tanggal responsi]
-- [placeholder: cara pengumpulan MVP Modul 10 untuk pengerjaan mandiri (worksheet atau cukup repo/Release)]
