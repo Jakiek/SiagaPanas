@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, "543697" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore SiagaPanas.slnx
+      - name: Build (App WinForms ikut di-build lewat EnableWindowsTargeting)
+        run: dotnet build SiagaPanas.slnx --no-restore -c Release
+      - name: Test
+        run: dotnet test SiagaPanas.slnx --no-build -c Release --logger "console;verbosity=normal"

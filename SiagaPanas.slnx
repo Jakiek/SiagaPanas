@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SiagaPanas.Core/SiagaPanas.Core.csproj" />
+    <Project Path="src/SiagaPanas.Data/SiagaPanas.Data.csproj" />
+    <Project Path="src/SiagaPanas.App/SiagaPanas.App.csproj" />
+    <Project Path="src/SiagaPanas.Api/SiagaPanas.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SiagaPanas.Tests/SiagaPanas.Tests.csproj" />
+  </Folder>
+</Solution>

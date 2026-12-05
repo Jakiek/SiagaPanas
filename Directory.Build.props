@@ -1,0 +1,13 @@
+<Project>
+  <!-- Setelan bersama semua project SiagaPanas -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Project WinForms ikut ter-build di macOS/Linux (CI dan Mac pemilik); dijalankan hanya di Windows -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Authors>Naufal Dzaky</Authors>
+    <Product>SiagaPanas</Product>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>

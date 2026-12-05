@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SiagaPanas.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SiagaPanas.Core\SiagaPanas.Core.csproj" />
+    <ProjectReference Include="..\SiagaPanas.Data\SiagaPanas.Data.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SiagaPanas.Data</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SiagaPanas.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SiagaPanas.Core\SiagaPanas.Core.csproj" />
+  </ItemGroup>
+</Project>
