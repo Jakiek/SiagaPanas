@@ -1,0 +1,19 @@
+@host = http://localhost:5080
+
+### Status
+GET {{host}}/api/kesehatan
+
+### 12 kota referensi
+GET {{host}}/api/kota
+
+### Risiko heat index (Yogyakarta)
+GET {{host}}/api/risiko?lat=-7.7956&lon=110.3695&rentan=false&hari=7
+
+### sWBGT olahraga
+GET {{host}}/api/wbgt?lat=-7.7956&lon=110.3695&profil=belum_terlatih&hari=7
+
+### Jam aman (ganti tanggal mulai)
+GET {{host}}/api/jam-aman?lat=-7.7956&lon=110.3695&mulai=2026-12-08T06:00&durasi_jam=2&profil=terlatih
+
+### Peringkat kota
+GET {{host}}/api/jelajah

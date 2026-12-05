@@ -7,4 +7,7 @@
     <ProjectReference Include="..\SiagaPanas.Core\SiagaPanas.Core.csproj" />
     <ProjectReference Include="..\SiagaPanas.Data\SiagaPanas.Data.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
 </Project>
