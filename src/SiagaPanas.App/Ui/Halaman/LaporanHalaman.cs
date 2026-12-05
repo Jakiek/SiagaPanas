@@ -95,7 +95,16 @@ public sealed class LaporanHalaman : HalamanBasis
         KosongkanTampilan();
         _tombolTampilkan.Click += async (_, _) => await JalankanAmanAsync(TampilkanAsync, "Gagal memuat laporan.");
         _tombolPdf.Click += async (_, _) => await JalankanAmanAsync(EksporPdfAsync, "Gagal membuat PDF.");
-        _pemilih.LokasiBerubah += (_, _) => { _tombolPdf.Enabled = false; _dataTerakhir = null; };
+        // Ganti lokasi, bulan, atau tahun membuat laporan yang tampil basi: PDF baru boleh diekspor setelah Tampilkan lagi.
+        _pemilih.LokasiBerubah += (_, _) => BatalkanEkspor();
+        _bulan.SelectedIndexChanged += (_, _) => BatalkanEkspor();
+        _tahun.ValueChanged += (_, _) => BatalkanEkspor();
+    }
+
+    private void BatalkanEkspor()
+    {
+        _tombolPdf.Enabled = false;
+        _dataTerakhir = null;
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
