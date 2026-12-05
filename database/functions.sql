@@ -320,7 +320,8 @@ $$;
 -- yang disisipkan atau diperbarui.
 CREATE FUNCTION st_upsert_pembacaan_cuaca(
     p_lokasi_id integer, p_waktu timestamp[], p_suhu double precision[], p_kelembapan double precision[],
-    p_suhu_semu double precision[] DEFAULT NULL, p_uv double precision[] DEFAULT NULL
+    p_suhu_semu double precision[] DEFAULT NULL, p_uv double precision[] DEFAULT NULL,
+    p_radiasi double precision[] DEFAULT NULL
 ) RETURNS integer LANGUAGE plpgsql AS
 $$
 DECLARE
@@ -330,7 +331,8 @@ BEGIN
     IF COALESCE(cardinality(p_suhu), 0) <> v_len
        OR COALESCE(cardinality(p_kelembapan), 0) <> v_len
        OR (p_suhu_semu IS NOT NULL AND cardinality(p_suhu_semu) <> v_len)
-       OR (p_uv IS NOT NULL AND cardinality(p_uv) <> v_len) THEN
+       OR (p_uv IS NOT NULL AND cardinality(p_uv) <> v_len)
+       OR (p_radiasi IS NOT NULL AND cardinality(p_radiasi) <> v_len) THEN
         RAISE EXCEPTION 'Panjang array pembacaan cuaca tidak sama dengan p_waktu (%)', v_len
             USING ERRCODE = '22023';
     END IF;
@@ -338,12 +340,12 @@ BEGIN
         RETURN 0;
     END IF;
 
-    INSERT INTO pembacaan_cuaca (lokasi_id, waktu, suhu_c, kelembapan, suhu_semu_c, indeks_uv)
-    SELECT p_lokasi_id, d.waktu, d.suhu, d.rh, d.semu, d.uv
+    INSERT INTO pembacaan_cuaca (lokasi_id, waktu, suhu_c, kelembapan, suhu_semu_c, indeks_uv, radiasi_langsung)
+    SELECT p_lokasi_id, d.waktu, d.suhu, d.rh, d.semu, d.uv, d.radiasi
     FROM (
-        SELECT DISTINCT ON (t.waktu) t.waktu, t.suhu, t.rh, t.semu, t.uv
-        FROM unnest(p_waktu, p_suhu, p_kelembapan, p_suhu_semu, p_uv)
-             WITH ORDINALITY AS t(waktu, suhu, rh, semu, uv, urut)
+        SELECT DISTINCT ON (t.waktu) t.waktu, t.suhu, t.rh, t.semu, t.uv, t.radiasi
+        FROM unnest(p_waktu, p_suhu, p_kelembapan, p_suhu_semu, p_uv, p_radiasi)
+             WITH ORDINALITY AS t(waktu, suhu, rh, semu, uv, radiasi, urut)
         ORDER BY t.waktu, t.urut DESC
     ) d
     ON CONFLICT (lokasi_id, waktu) DO UPDATE
@@ -351,6 +353,7 @@ BEGIN
            kelembapan   = EXCLUDED.kelembapan,
            suhu_semu_c  = EXCLUDED.suhu_semu_c,
            indeks_uv    = EXCLUDED.indeks_uv,
+           radiasi_langsung = EXCLUDED.radiasi_langsung,
            diambil_pada = fn_sekarang_wib();
     GET DIAGNOSTICS v_n = ROW_COUNT;
     RETURN v_n;
@@ -360,10 +363,11 @@ $$;
 -- Waktu dalam [p_dari, p_sampai), urut naik.
 CREATE FUNCTION st_select_pembacaan_cuaca(p_lokasi_id integer, p_dari timestamp DEFAULT NULL, p_sampai timestamp DEFAULT NULL)
 RETURNS TABLE (lokasi_id integer, waktu timestamp, suhu_c double precision, kelembapan double precision,
-               suhu_semu_c double precision, indeks_uv double precision, diambil_pada timestamp)
+               suhu_semu_c double precision, indeks_uv double precision, radiasi_langsung double precision,
+               diambil_pada timestamp)
 LANGUAGE sql STABLE AS
 $$
-    SELECT c.lokasi_id, c.waktu, c.suhu_c, c.kelembapan, c.suhu_semu_c, c.indeks_uv, c.diambil_pada
+    SELECT c.lokasi_id, c.waktu, c.suhu_c, c.kelembapan, c.suhu_semu_c, c.indeks_uv, c.radiasi_langsung, c.diambil_pada
     FROM pembacaan_cuaca c
     WHERE c.lokasi_id = p_lokasi_id
       AND (p_dari IS NULL OR c.waktu >= p_dari)
@@ -610,4 +614,4 @@ $$;
 COMMENT ON FUNCTION fn_ringkasan_bulanan(integer, integer, integer) IS 'Ringkasan bulanan satu baris: hari per level (level efektif tertinggi harian), insiden, kegiatan dipindah/dibatalkan.';
 COMMENT ON FUNCTION fn_jam_berbahaya(integer, date, smallint) IS 'Jam pada satu tanggal dengan level_efektif >= p_level_min.';
 COMMENT ON FUNCTION st_simpan_penilaian(integer, integer, timestamp[], text[], double precision[], smallint[], smallint[]) IS 'Simpan massal penilaian_risiko (upsert atomik per lokasi, kegiatan, waktu, metode; aman bersamaan).';
-COMMENT ON FUNCTION st_upsert_pembacaan_cuaca(integer, timestamp[], double precision[], double precision[], double precision[], double precision[]) IS 'Upsert massal cache cuaca (ON CONFLICT lokasi_id, waktu).';
+COMMENT ON FUNCTION st_upsert_pembacaan_cuaca(integer, timestamp[], double precision[], double precision[], double precision[], double precision[], double precision[]) IS 'Upsert massal cache cuaca (ON CONFLICT lokasi_id, waktu).';

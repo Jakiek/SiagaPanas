@@ -68,9 +68,10 @@ internal static class PenguraiOpenMeteo
             var rh = h.GetProperty("relative_humidity_2m");
             h.TryGetProperty("apparent_temperature", out var semu);
             h.TryGetProperty("uv_index", out var uv);
+            h.TryGetProperty("direct_normal_irradiance", out var dni);
             for (int i = 0; i < waktu.GetArrayLength(); i++)
             {
-                var p = Buat(waktu[i], Ambil(suhu, i), Ambil(rh, i), Ambil(semu, i), Ambil(uv, i));
+                var p = Buat(waktu[i], Ambil(suhu, i), Ambil(rh, i), Ambil(semu, i), Ambil(uv, i), Ambil(dni, i));
                 if (p is not null) perJam.Add(p);
             }
         }
@@ -79,7 +80,7 @@ internal static class PenguraiOpenMeteo
         if (lokasi.TryGetProperty("current", out var c) && c.ValueKind == JsonValueKind.Object && c.TryGetProperty("time", out var wc))
         {
             saatIni = Buat(wc, Skalar(c, "temperature_2m"), Skalar(c, "relative_humidity_2m"),
-                Skalar(c, "apparent_temperature"), Skalar(c, "uv_index"));
+                Skalar(c, "apparent_temperature"), Skalar(c, "uv_index"), Skalar(c, "direct_normal_irradiance"));
         }
         return new LokasiTerurai(perJam, saatIni);
     }
@@ -92,14 +93,15 @@ internal static class PenguraiOpenMeteo
         obj.TryGetProperty(nama, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
 
     /// <summary>Jam dengan suhu atau RH kosong, atau di luar rentang valid <see cref="PembacaanCuaca"/>, dilewati (null).</summary>
-    private static PembacaanCuaca? Buat(JsonElement waktu, double? suhu, double? rh, double? semu, double? uv)
+    private static PembacaanCuaca? Buat(JsonElement waktu, double? suhu, double? rh, double? semu, double? uv, double? dni = null)
     {
         if (suhu is null || rh is null || waktu.ValueKind != JsonValueKind.String) return null;
         if (!PembacaanCuaca.SuhuDanKelembapanValid(suhu.Value, rh.Value)) return null;
         if (semu is { } s && !double.IsFinite(s)) semu = null;
         if (uv is { } u && !double.IsFinite(u)) uv = null;
+        if (dni is { } d && (!double.IsFinite(d) || d < 0)) dni = null;
         if (!DateTime.TryParseExact(waktu.GetString(), FormatWaktu, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
             return null;
-        return new PembacaanCuaca(DateTime.SpecifyKind(t, DateTimeKind.Unspecified), suhu.Value, rh.Value, semu, uv);
+        return new PembacaanCuaca(DateTime.SpecifyKind(t, DateTimeKind.Unspecified), suhu.Value, rh.Value, semu, uv, dni);
     }
 }

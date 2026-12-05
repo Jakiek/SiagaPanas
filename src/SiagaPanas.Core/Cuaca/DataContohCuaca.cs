@@ -49,8 +49,13 @@ public sealed class DataContohCuaca(DateOnly? hariMulai = null, Func<DateTime>? 
         double suhu = 27 + f * (9 + 0.4 * (hariKe % 3) + selisih);
         double rh = 82 - 37 * f;
         return new PembacaanCuaca(DateTime.SpecifyKind(waktu, DateTimeKind.Unspecified),
-            Math.Round(suhu, 1), Math.Round(rh, 1), Math.Round(suhu + 3 * f, 1), Math.Round(10 * f, 1));
+            Math.Round(suhu, 1), Math.Round(rh, 1), Math.Round(suhu + 3 * f, 1), Math.Round(10 * f, 1),
+            RadiasiLangsung(waktu.Hour));
     }
+
+    /// <summary>Radiasi langsung (DNI, W/m²) contoh: 0 di luar 06.00–18.00, puncak 700 W/m² pukul 12.00 (kurva sinus).</summary>
+    internal static double RadiasiLangsung(int jam) =>
+        jam is > 6 and < 18 ? Math.Round(700 * Math.Sin(Math.PI * (jam - 6) / 12.0), 0) : 0;
 
     private static double Faktor(int jam) => jam is >= 5 and <= 23 ? Math.Max(0, Math.Sin(Math.PI * (jam - 5) / 18.0)) : 0;
 

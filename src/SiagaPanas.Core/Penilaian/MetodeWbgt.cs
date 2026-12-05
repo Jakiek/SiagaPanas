@@ -79,7 +79,7 @@ public sealed class MetodeWbgt : IMetodePenilaian
     public PenilaianRisiko Nilai(PembacaanCuaca pembacaan, Lokasi lokasi, Kegiatan? kegiatan)
     {
         ArgumentNullException.ThrowIfNull(pembacaan);
-        double wbgt = KalkulatorWbgt.HitungC(pembacaan.SuhuC, pembacaan.Kelembapan);
+        double wbgt = KalkulatorWbgt.HitungC(pembacaan.SuhuC, pembacaan.Kelembapan, pembacaan.RadiasiLangsung);
         var profil = kegiatan?.ProfilPeserta ?? ProfilPeserta.BelumTerlatih;
         var baris = CariAmbang(profil, wbgt);
         return new PenilaianRisiko(pembacaan.Waktu, Jenis, wbgt, baris.Level,

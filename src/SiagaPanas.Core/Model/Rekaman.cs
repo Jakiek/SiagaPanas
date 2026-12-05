@@ -8,7 +8,10 @@ namespace SiagaPanas.Core.Model;
 /// (bukan NaN/Infinity), termasuk SuhuSemuC dan IndeksUv bila terisi. Di luar itu ArgumentOutOfRangeException.
 /// Pembuat data (parser, Data layer) harus melewati jam yang nilainya tidak valid, bukan menebaknya.
 /// </summary>
-public record PembacaanCuaca(DateTime Waktu, double SuhuC, double Kelembapan, double? SuhuSemuC = null, double? IndeksUv = null)
+/// <param name="RadiasiLangsung">Radiasi langsung normal (DNI, W/m²) rata-rata jam sebelumnya dari Open-Meteo; null = tidak diketahui.
+/// Dipakai MetodeWbgt untuk memilih rumus siang (sWBGT) atau teduh.</param>
+public record PembacaanCuaca(DateTime Waktu, double SuhuC, double Kelembapan, double? SuhuSemuC = null, double? IndeksUv = null,
+    double? RadiasiLangsung = null)
 {
     public const double SuhuMinC = -50.0;
     public const double SuhuMaksC = 70.0;
@@ -18,12 +21,14 @@ public record PembacaanCuaca(DateTime Waktu, double SuhuC, double Kelembapan, do
     private readonly double _kelembapan = CekKelembapan(Kelembapan);
     private readonly double? _suhuSemuC = CekHingga(SuhuSemuC, nameof(SuhuSemuC));
     private readonly double? _indeksUv = CekHingga(IndeksUv, nameof(IndeksUv));
+    private readonly double? _radiasiLangsung = CekRadiasi(RadiasiLangsung);
 
     public DateTime Waktu { get => _waktu; init => _waktu = WaktuWib.PastikanLokal(value, nameof(Waktu)); }
     public double SuhuC { get => _suhuC; init => _suhuC = CekSuhu(value); }
     public double Kelembapan { get => _kelembapan; init => _kelembapan = CekKelembapan(value); }
     public double? SuhuSemuC { get => _suhuSemuC; init => _suhuSemuC = CekHingga(value, nameof(SuhuSemuC)); }
     public double? IndeksUv { get => _indeksUv; init => _indeksUv = CekHingga(value, nameof(IndeksUv)); }
+    public double? RadiasiLangsung { get => _radiasiLangsung; init => _radiasiLangsung = CekRadiasi(value); }
 
     /// <summary>True jika pasangan suhu dan kelembapan boleh membentuk pembacaan (untuk memfilter data mentah).</summary>
     public static bool SuhuDanKelembapanValid(double suhuC, double rh) =>
@@ -39,13 +44,18 @@ public record PembacaanCuaca(DateTime Waktu, double SuhuC, double Kelembapan, do
             ? rh
             : throw new ArgumentOutOfRangeException(nameof(Kelembapan), rh, "Kelembapan harus angka 0–100 %.");
 
+    private static double? CekRadiasi(double? nilai) =>
+        nilai is null || (double.IsFinite(nilai.Value) && nilai.Value >= 0)
+            ? nilai
+            : throw new ArgumentOutOfRangeException(nameof(RadiasiLangsung), nilai, "Radiasi langsung harus angka ≥ 0 W/m².");
+
     private static double? CekHingga(double? nilai, string nama) =>
         nilai is null || double.IsFinite(nilai.Value)
             ? nilai
             : throw new ArgumentOutOfRangeException(nama, nilai, "Nilai harus angka hingga (bukan NaN/Infinity).");
 }
 
-/// <summary>Hasil penilaian satu jam. NilaiC = heat index atau sWBGT (°C) sesuai Metode.</summary>
+/// <summary>Hasil penilaian satu jam. NilaiC = heat index atau perkiraan WBGT (°C) sesuai Metode.</summary>
 public record PenilaianRisiko(DateTime Waktu, JenisMetode Metode, double NilaiC, LevelRisiko LevelDasar,
     LevelRisiko LevelEfektif, string? AksiSingkat = null);
 

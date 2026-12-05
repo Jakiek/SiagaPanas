@@ -17,7 +17,8 @@ internal sealed class RepositoriCuaca(PemanggilFungsi db) : IRepositoriCuaca
             .ArrDbl("p_suhu", daftar.Select(x => (double?)x.SuhuC).ToArray())
             .ArrDbl("p_kelembapan", daftar.Select(x => (double?)x.Kelembapan).ToArray())
             .ArrDbl("p_suhu_semu", daftar.Select(x => x.SuhuSemuC).ToArray())
-            .ArrDbl("p_uv", daftar.Select(x => x.IndeksUv).ToArray()), ct);
+            .ArrDbl("p_uv", daftar.Select(x => x.IndeksUv).ToArray())
+            .ArrDbl("p_radiasi", daftar.Select(x => x.RadiasiLangsung).ToArray()), ct);
     }
 
     /// <summary>
@@ -28,23 +29,26 @@ internal sealed class RepositoriCuaca(PemanggilFungsi db) : IRepositoriCuaca
     {
         var baris = await db.JalankanFungsiAsync("st_select_pembacaan_cuaca", p => p
                 .Int("p_lokasi_id", lokasiId).Waktu("p_dari", dari).Waktu("p_sampai", sampai),
-            r => PetaAtauLewati(lokasiId, r.Waktu("waktu"), r.Dbl("suhu_c"), r.Dbl("kelembapan"), r.DblN("suhu_semu_c"), r.DblN("indeks_uv")),
+            r => PetaAtauLewati(lokasiId, r.Waktu("waktu"), r.Dbl("suhu_c"), r.Dbl("kelembapan"), r.DblN("suhu_semu_c"), r.DblN("indeks_uv"),
+                r.DblN("radiasi_langsung")),
             ct, "Pembacaan cuaca");
         return baris.OfType<PembacaanCuaca>().ToList();
     }
 
     /// <summary>Null (dan dicatat ke log) jika nilai mentah tidak boleh membentuk <see cref="PembacaanCuaca"/>.</summary>
-    internal static PembacaanCuaca? PetaAtauLewati(int lokasiId, DateTime waktu, double suhuC, double rh, double? suhuSemuC, double? indeksUv)
+    internal static PembacaanCuaca? PetaAtauLewati(int lokasiId, DateTime waktu, double suhuC, double rh, double? suhuSemuC, double? indeksUv,
+        double? radiasiLangsung = null)
     {
         string? alasan = null;
         if (!PembacaanCuaca.SuhuDanKelembapanValid(suhuC, rh)) alasan = "suhu atau kelembapan di luar jangkauan";
         else if (suhuSemuC is { } s && !double.IsFinite(s)) alasan = "suhu semu bukan angka hingga";
         else if (indeksUv is { } u && !double.IsFinite(u)) alasan = "indeks UV bukan angka hingga";
+        else if (radiasiLangsung is { } d && (!double.IsFinite(d) || d < 0)) alasan = "radiasi langsung tidak valid";
         if (alasan is null)
         {
             try
             {
-                return new PembacaanCuaca(waktu, suhuC, rh, suhuSemuC, indeksUv);
+                return new PembacaanCuaca(waktu, suhuC, rh, suhuSemuC, indeksUv, radiasiLangsung);
             }
             catch (ArgumentException e)
             {

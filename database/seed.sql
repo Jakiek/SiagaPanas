@@ -17,6 +17,7 @@
 --   suhu_semu_c = suhu + 0.33*e - 0.7*1.5 - 4.0  (pendekatan apparent temperature BoM, angin 1,5 m/s;
 --                 e = RH/100 * 6.105 * exp(17.27*T/(237.7+T)) hPa)
 --   indeks_uv  = 11 * sin(pi*(h-6)/12)^1.5 untuk 06<=h<=18, selain itu 0
+--   radiasi_langsung (DNI) = 700 * sin(pi*(h-6)/12) W/m2 untuk 06<h<18, selain itu 0 (sama dengan DataContohCuaca)
 --   Hasil: pagi (05-06) Aman/Waspada, tengah hari Bahaya (heat index ~ 40-46 C), hari lebih sejuk
 --   (d=+4, +6) hanya Sangat Waspada. Ini DATA CONTOH, bukan prakiraan sungguhan.
 -- penilaian_risiko contoh dihitung dari data itu dengan heat index NOAA (Rothfusz) di SQL, kegiatan_id
@@ -233,15 +234,16 @@ INSERT INTO kota_referensi (nama, provinsi, lat, lon) VALUES
 -- -----------------------------------------------------------------------------
 -- 6. Data cuaca contoh "hari panas": hari ini -1 .. +6, per jam, 3 lokasi (576 baris)
 -- -----------------------------------------------------------------------------
-INSERT INTO pembacaan_cuaca (lokasi_id, waktu, suhu_c, kelembapan, suhu_semu_c, indeks_uv)
+INSERT INTO pembacaan_cuaca (lokasi_id, waktu, suhu_c, kelembapan, suhu_semu_c, indeks_uv, radiasi_langsung)
 SELECT s.lokasi_id, s.waktu, s.suhu, s.rh,
        round((s.suhu + 0.33 * (s.rh / 100.0 * 6.105 * exp(17.27 * s.suhu / (237.7 + s.suhu))) - 0.7 * 1.5 - 4.0)::numeric, 1)::double precision,
-       s.uv
+       s.uv, s.dni
 FROM (
     SELECT b.lokasi_id, b.waktu,
            round((25.0 + b.off + (b.tmax - 25.0) * b.f)::numeric, 1)::double precision AS suhu,
            round((88.0 - (88.0 - (45.0 + 3.0 * (36.0 - b.tmax))) * b.f)::numeric, 0)::double precision AS rh,
-           round((CASE WHEN b.h BETWEEN 6 AND 18 THEN 11.0 * power(sin(pi() * (b.h - 6) / 12.0), 1.5) ELSE 0 END)::numeric, 1)::double precision AS uv
+           round((CASE WHEN b.h BETWEEN 6 AND 18 THEN 11.0 * power(sin(pi() * (b.h - 6) / 12.0), 1.5) ELSE 0 END)::numeric, 1)::double precision AS uv,
+           round((CASE WHEN b.h > 6 AND b.h < 18 THEN 700.0 * sin(pi() * (b.h - 6) / 12.0) ELSE 0 END)::numeric, 0)::double precision AS dni
     FROM (
         SELECT l.id AS lokasi_id,
                (fn_hari_ini_wib() + d.d) + h.h * interval '1 hour' AS waktu,

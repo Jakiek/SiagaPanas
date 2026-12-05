@@ -153,14 +153,20 @@ public class ApiTests
     }
 
     [Fact]
-    public async Task JamAman_data_contoh_2_jam_atau_olahraga_tidak_ada_jam_aman()
+    public async Task JamAman_data_contoh_heat_index_2_jam_tidak_ada_tetapi_olahraga_dapat_jam_tanpa_matahari()
     {
         using var f = Pabrik(); using var c = f.CreateClient();
-        foreach (var tambahan in new[] { "&durasi_jam=2", "&durasi_jam=1&profil=terlatih" })
-        {
-            var j = await Json(await c.GetAsync($"/api/jam-aman?{Yogya}&mulai={Besok()}{tambahan}"));
-            Assert.Equal(JsonValueKind.Null, j.GetProperty("jamAman").ValueKind);
-        }
+
+        // Kegiatan umum 2 jam: data contoh terlalu panas sepanjang jam operasional.
+        var umum = await Json(await c.GetAsync($"/api/jam-aman?{Yogya}&mulai={Besok()}&durasi_jam=2"));
+        Assert.Equal(JsonValueKind.Null, umum.GetProperty("jamAman").ValueKind);
+
+        // Olahraga peserta terlatih 1 jam: jam tanpa sinar matahari langsung memakai WBGT teduh (docs/riset/wbgt-teduh.md),
+        // sehingga ada jam aman di pagi buta/malam, bukan saat matahari bersinar (07.00-17.00 pada data contoh).
+        var olahraga = await Json(await c.GetAsync($"/api/jam-aman?{Yogya}&mulai={Besok()}&durasi_jam=1&profil=terlatih"));
+        Assert.Equal(JsonValueKind.String, olahraga.GetProperty("jamAman").ValueKind);
+        var jam = DateTime.Parse(olahraga.GetProperty("jamAman").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(jam.Hour is < 7 or >= 18, $"jam aman {jam:HH:mm} seharusnya di luar jam bermatahari");
     }
 
     [Fact]

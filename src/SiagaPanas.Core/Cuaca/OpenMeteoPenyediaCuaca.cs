@@ -8,7 +8,7 @@ namespace SiagaPanas.Core.Cuaca;
 public class OpenMeteoPenyediaCuaca(HttpClient http) : IPenyediaCuaca
 {
     public const string UrlDasar = "https://api.open-meteo.com/v1/forecast";
-    private const string Variabel = "temperature_2m,relative_humidity_2m,apparent_temperature,uv_index";
+    private const string Variabel = "temperature_2m,relative_humidity_2m,apparent_temperature,uv_index,direct_normal_irradiance";
 
     private readonly HttpClient _http = http ?? throw new ArgumentNullException(nameof(http));
 

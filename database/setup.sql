@@ -160,11 +160,13 @@ CREATE TABLE pembacaan_cuaca (
     -- bukan NaN/Infinity (model PembacaanCuaca menolaknya); NaN > -Infinity benar tetapi NaN < Infinity salah
     suhu_semu_c   double precision CHECK (suhu_semu_c IS NULL OR (suhu_semu_c > '-Infinity' AND suhu_semu_c < 'Infinity')),
     indeks_uv     double precision CHECK (indeks_uv IS NULL OR (indeks_uv >= 0 AND indeks_uv < 'Infinity')),
+    -- radiasi langsung normal (DNI, W/m²); NULL = tidak diketahui (WBGT dihitung dengan rumus siang, konservatif)
+    radiasi_langsung double precision CHECK (radiasi_langsung IS NULL OR (radiasi_langsung >= 0 AND radiasi_langsung < 'Infinity')),
     diambil_pada  timestamp NOT NULL DEFAULT fn_sekarang_wib(),
     UNIQUE (lokasi_id, waktu)
 );
 COMMENT ON TABLE pembacaan_cuaca IS
-  'Data cuaca per jam per lokasi (suhu, kelembapan, suhu semu, UV) dari Open-Meteo. Sekaligus cache untuk mode offline; satu baris per (lokasi, jam).';
+  'Data cuaca per jam per lokasi (suhu, kelembapan, suhu semu, UV, radiasi langsung) dari Open-Meteo. Sekaligus cache untuk mode offline; satu baris per (lokasi, jam).';
 
 CREATE TABLE penilaian_risiko (
     id             integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
