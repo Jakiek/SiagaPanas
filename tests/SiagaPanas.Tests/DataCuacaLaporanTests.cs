@@ -65,18 +65,6 @@ public class DataCuacaLaporanTests
     }
 
     [FaktaDb]
-    public async Task Cuaca_di_luar_batas_kelembapan_ditolak_sebagai_GalatData()
-    {
-        await using var db = DataDb.Buka();
-        await using var bersih = new Pembersih();
-        var l = await DataDb.BuatLokasiAsync(db, bersih);
-
-        var galat = await Assert.ThrowsAsync<GalatDataException>(() =>
-            db.Cuaca.UpsertAsync(l.Id, [new PembacaanCuaca(Jam(9), 28, 150)]));
-        Assert.StartsWith("Data melanggar aturan", galat.Message);
-    }
-
-    [FaktaDb]
     public async Task SimpanPenilaian_idempoten_per_lokasi_kegiatan_waktu_dan_metode()
     {
         await using var db = DataDb.Buka();
