@@ -617,7 +617,7 @@ Ringkasan dari §10 [`docs/rancangan/SiagaPanas_Junpro.md`](docs/rancangan/Siaga
 1. Masuk sebagai Admin.
 2. Tambah lokasi lewat pencarian nama, isi kelompok rentan.
 3. Dashboard: kondisi saat ini, level, grafik 7 hari. Buka Jelajah Kota, klik dua kali satu kota untuk menambahkannya.
-4. Jadwalkan upacara pukul 10.00 (bentrok), klik Sarankan jam aman. Jadwalkan fun run 5K pukul 15.00 di lapangan olahraga dengan peserta belum terlatih (WBGT, level tinggi); ubah profil ke terlatih untuk menunjukkan beda ambang, lalu Sarankan jam aman.
+4. Jadwalkan upacara pukul 10.00 (bentrok), klik Sarankan jam aman. Jadwalkan fun run 5K pukul 15.00 di lapangan olahraga dengan peserta belum terlatih (WBGT, level tinggi); ubah profil ke terlatih (pukul 15.00 tetap batalkan karena WBGT sore melewati ambang batal kedua profil), lalu Sarankan jam aman: profil terlatih mendapat jendela pagi buta.
 5. Masuk sebagai Petugas: isi checklist, catat insiden.
 6. Masuk sebagai Admin: laporan bulanan, Ekspor PDF.
 7. Cabut internet: aplikasi tetap jalan dengan label "Data terakhir".

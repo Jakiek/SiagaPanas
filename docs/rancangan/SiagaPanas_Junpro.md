@@ -188,7 +188,7 @@ Alur: **Halaman (UI) → Layanan (Core) → Repositori (Data) → PostgreSQL**. 
 | `lokasi` | `id`, `nama` (1–80), `jenis` CHECK ('sekolah','puskesmas','tempat_kerja','olahraga'), `alamat`, `lat`/`lon` CHECK rentang, `dibuat_oleh` FK, `dibuat_pada`, `diperbarui_pada` |
 | `kelompok_rentan` | `id`, `lokasi_id` FK CASCADE, `kategori` CHECK ('anak','lansia','ibu_hamil','penyakit_kronis','pekerja_lapangan'), `jumlah` ≥0, UNIQUE(lokasi_id, kategori) |
 | `kegiatan` | `id`, `lokasi_id` FK CASCADE, `nama`, `mulai`, `selesai` (CHECK selesai>mulai), `intensitas` CHECK, `luar_ruang`, `jenis_olahraga` (NULL untuk kegiatan umum; CHECK ('lari','sepak_bola','bersepeda','hiking','lainnya')), `profil_peserta` CHECK ('terlatih','belum_terlatih'), `jumlah_peserta`, `status` CHECK ('terjadwal','dipindah','dibatalkan','selesai') |
-| `pembacaan_cuaca` | `id`, `lokasi_id` FK CASCADE, `waktu`, `suhu_c`, `kelembapan` 0–100, `suhu_semu_c`, `indeks_uv`, `diambil_pada`, UNIQUE(lokasi_id, waktu). Sekaligus jadi cache offline. |
+| `pembacaan_cuaca` | `id`, `lokasi_id` FK CASCADE, `waktu`, `suhu_c`, `kelembapan` 0–100, `suhu_semu_c`, `indeks_uv`, `diambil_pada`, UNIQUE(lokasi_id, waktu). Riwayat cuaca untuk laporan bulanan; cache offline memakai berkas (§7a). |
 | `penilaian_risiko` | `id`, `lokasi_id` FK CASCADE, `kegiatan_id` FK NULL, `waktu`, `metode` CHECK ('heat_index','wbgt'), `nilai_c` (heat index atau WBGT), `level_dasar`, `level_efektif`, `dibuat_pada` |
 | `ambang_risiko` | `level` PK 0–4, `nama`, `hi_min_c`, `hi_max_c`, `warna_hex` (untuk heat index) |
 | `ambang_wbgt` | `id`, `profil_peserta` CHECK ('terlatih','belum_terlatih'), `level` FK→ambang_risiko, `wbgt_min_c`, `wbgt_max_c`, `aksi_singkat` UNIQUE(profil_peserta, level). Isi: ACSM 2023 Tabel 7, Kategori 3 (`docs/riset/wbgt-acsm-2023.md`) |
@@ -267,6 +267,7 @@ Cari jendela waktu pertama sepanjang durasi kegiatan yang semua jamnya `level_ef
 - **Jelajah Kota:** Open-Meteo menerima beberapa koordinat sekaligus (`latitude=a,b,c&longitude=x,y,z`), jadi 12 kota cukup 1 request. Hasilnya di-cache di disk atau DB seperti SunSaver.
 - Tanpa API key. Batas: 600/menit, 5.000/jam, 10.000/hari, nonkomersial, atribusi CC BY 4.0 wajib (`docs/riset/lisensi-dan-batas.md`).
 - Hasil di-UPSERT ke `pembacaan_cuaca`. Jika request gagal atau timeout (10 detik), aplikasi memakai data terakhir dan menampilkan label "Data terakhir: …".
+- Catatan implementasi (5 Des 2026): data langsung di-UPSERT ke `pembacaan_cuaca` sebagai riwayat (dipakai laporan bulanan), sedangkan cadangan saat Open-Meteo gagal dibaca dari cache berkas (`CacheBerkasCuaca` di folder `data`), dengan label "Data terakhir: …". Mode data contoh mengganti penyedia cuaca; login dan data lokasi tetap butuh PostgreSQL.
 
 ### 7b. API yang disediakan (`SiagaPanas.Api`)
 
@@ -418,7 +419,7 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 3. Dashboard menunjukkan kondisi saat ini, level, dan grafik 7 hari.
    Buka Jelajah Kota untuk melihat kota mana yang paling berisiko minggu ini, lalu klik dua kali satu kota untuk menambahkannya sebagai lokasi.
 4. Jadwalkan upacara pukul 10.00. Muncul bentrok; klik **Sarankan jam aman**.
-   Lalu jadwalkan **fun run 5K pukul 15.00** di lokasi Lapangan Olahraga dengan peserta *belum terlatih*. Penilaian memakai WBGT dan muncul level "batasi/batalkan". Ubah profil menjadi *terlatih* untuk menunjukkan perbedaan ambangnya, lalu klik *Sarankan jam aman* dan dapatkan pagi hari.
+   Lalu jadwalkan **fun run 5K pukul 15.00** di lokasi Lapangan Olahraga dengan peserta *belum terlatih*. Penilaian memakai WBGT dan muncul "batalkan". Ubah profil menjadi *terlatih*: pukul 15.00 tetap "batalkan" karena WBGT sore (±35 °C pada data contoh) melewati ambang batal kedua profil. Perbedaan ambang terlihat lewat *Sarankan jam aman*: profil terlatih mendapat jendela pagi buta (±05.00), sedangkan belum terlatih sering tidak mendapat jam aman.
 5. Keluar, lalu masuk sebagai Petugas. Isi checklist dan catat insiden.
 6. Masuk sebagai Admin lagi. Buka laporan bulanan, lalu Ekspor PDF.
 7. Cabut internet. Aplikasi tetap jalan dengan label "Data terakhir".
