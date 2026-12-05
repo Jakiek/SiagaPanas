@@ -47,6 +47,8 @@ if (Test-Path $Panduan) {
 $Contoh = Join-Path $Root 'src\SiagaPanas.App\appsettings.example.json'
 Copy-Item $Contoh (Join-Path $Paket 'app\appsettings.example.json') -Force
 Copy-Item $Contoh (Join-Path $Paket 'api\appsettings.example.json') -Force
+# appsettings.json bawaan publish Api berisi GANTI_PASSWORD; dibuang agar Jalankan-API.bat meminta pengguna mengisinya.
+Remove-Item (Join-Path $Paket 'api\appsettings.json'), (Join-Path $Paket 'api\appsettings.Development.json') -ErrorAction SilentlyContinue
 
 Write-Host "==> Menyalin file .bat"
 foreach ($b in 'Jalankan-SiagaPanas.bat', 'Jalankan-API.bat', 'Siapkan-Database.bat') {

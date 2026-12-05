@@ -42,6 +42,8 @@ else
 fi
 cp "$ROOT/src/SiagaPanas.App/appsettings.example.json" "$PAKET/app/appsettings.example.json"
 cp "$ROOT/src/SiagaPanas.App/appsettings.example.json" "$PAKET/api/appsettings.example.json"
+# appsettings.json bawaan publish Api berisi GANTI_PASSWORD; dibuang agar Jalankan-API.bat meminta pengguna mengisinya.
+rm -f "$PAKET/api/appsettings.json" "$PAKET/api/appsettings.Development.json"
 
 echo "==> Menyalin file .bat"
 cp "$SCRIPT_DIR/Jalankan-SiagaPanas.bat" "$PAKET/"
