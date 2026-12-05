@@ -22,12 +22,18 @@ public record AksiRekomendasi(int Id, JenisLokasi JenisLokasi, LevelRisiko Level
 public abstract class Lokasi
 {
     private string _nama = "";
-    private IReadOnlyList<KelompokRentan> _kelompokRentan = [];
+    private List<KelompokRentan> _kelompokRentan = [];
 
     public int Id { get; set; }
     public abstract JenisLokasi Jenis { get; }
     public string? Alamat { get; set; }
-    public Koordinat Koordinat { get; set; }
+    private Koordinat _koordinat = null!;
+
+    public Koordinat Koordinat
+    {
+        get => _koordinat;
+        set => _koordinat = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     public string Nama
     {
@@ -41,7 +47,7 @@ public abstract class Lokasi
         }
     }
 
-    public IReadOnlyList<KelompokRentan> KelompokRentan => _kelompokRentan;
+    public IReadOnlyList<KelompokRentan> KelompokRentan => _kelompokRentan.AsReadOnly();
 
     /// <summary>True jika ada kelompok rentan dengan jumlah &gt; 0.</summary>
     public bool PunyaKelompokRentan => _kelompokRentan.Any(k => k.Jumlah > 0);

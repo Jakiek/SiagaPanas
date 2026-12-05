@@ -81,7 +81,6 @@ public class KodeDbTests
     [Fact] public void RoundTrip_SemuaNilai_StatusKegiatan() => RoundTrip<StatusKegiatan>();
     [Fact] public void RoundTrip_SemuaNilai_KategoriInsiden() => RoundTrip<KategoriInsiden>();
     [Fact] public void RoundTrip_SemuaNilai_JenisMetode() => RoundTrip<JenisMetode>();
-    [Fact] public void RoundTrip_SemuaNilai_LevelRisiko() => RoundTrip<LevelRisiko>();
 
     private static void RoundTrip<TEnum>() where TEnum : struct, Enum
     {
@@ -107,6 +106,13 @@ public class KodeDbTests
     [Fact]
     public void KeDb_NilaiEnumDiLuarDaftar_Melempar() =>
         Assert.Throws<ArgumentException>(() => KodeDb.KeDb((JenisLokasi)99));
+
+    [Fact]
+    public void LevelRisiko_TidakDipetakanKeTeks_PakaiAngkaSmallint()
+    {
+        Assert.Throws<ArgumentException>(() => KodeDb.KeDb(LevelRisiko.Bahaya));
+        Assert.Throws<ArgumentException>(() => KodeDb.DariDb<LevelRisiko>("3"));
+    }
 
     [Fact]
     public void KeDb_EnumYangTidakDisimpan_Melempar() =>

@@ -33,12 +33,25 @@ public class KoordinatTests
 
 public class KalkulatorHeatIndexTests
 {
-    // [placeholder: nilai acuan tabel NWS dari docs/riset/heat-index-nws.md belum ada.]
-    // Sementara memakai dua nilai pembulatan dari rancangan/prototipe; toleransi ±1°F karena grafik NWS dibulatkan.
+    // 8 nilai acuan bagan resmi NWS (docs/riset/heat-index-nws.md, "8 nilai acuan bagan NWS"). Bagan membulatkan ke bilangan
+    // bulat °F, jadi toleransi ±1 °F. Baris 1 memakai rumus sederhana, baris 6 memakai penyesuaian RH > 85 %.
     [Theory]
-    [InlineData(90, 50, 95)]
     [InlineData(80, 40, 80)]
-    public void HitungF_SesuaiAcuanNws(double tF, double rh, double harapanF) =>
+    [InlineData(86, 50, 88)]
+    [InlineData(90, 60, 100)]
+    [InlineData(96, 50, 108)]
+    [InlineData(100, 40, 109)]
+    [InlineData(86, 90, 105)]
+    [InlineData(90, 100, 132)]
+    [InlineData(96, 65, 121)]
+    public void HitungF_SesuaiBaganNws(double tF, double rh, double harapanF) =>
+        Assert.InRange(KalkulatorHeatIndex.HitungF(tF, rh), harapanF - 1, harapanF + 1);
+
+    // Contoh teks resmi NWS Amarillo (heat-index-nws.md): 100 °F/55 % = 124 °F, 100 °F/15 % = 96 °F.
+    [Theory]
+    [InlineData(100, 55, 124)]
+    [InlineData(100, 15, 96)]
+    public void HitungF_SesuaiContohTeksNws(double tF, double rh, double harapanF) =>
         Assert.InRange(KalkulatorHeatIndex.HitungF(tF, rh), harapanF - 1, harapanF + 1);
 
     [Fact]
@@ -69,9 +82,14 @@ public class KalkulatorHeatIndexTests
         -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh - 0.00683783 * t * t
         - 0.05481717 * rh * rh + 0.00122874 * t * t * rh + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh;
 
-    [Fact]
-    public void Rothfusz_TanpaPenyesuaian_DiTengahRentang() =>
-        Assert.Equal(Rothfusz(90, 50), KalkulatorHeatIndex.HitungF(90, 50), 9);
+    // Rothfusz di tengah rentang (tanpa penyesuaian) divalidasi oleh nilai bagan NWS di atas, bukan oleh salinan rumusnya.
+    // Nilai regresi 2 desimal dari docs/riset/heat-index-nws.md: 90 °F/60 % = 99,68; 96 °F/50 % = 107,64; 100 °F/40 % = 109,26.
+    [Theory]
+    [InlineData(90, 60, 99.68)]
+    [InlineData(96, 50, 107.64)]
+    [InlineData(100, 40, 109.26)]
+    public void Rothfusz_NilaiRegresiDariRiset(double tF, double rh, double harapan) =>
+        Assert.Equal(harapan, KalkulatorHeatIndex.HitungF(tF, rh), 2);
 
     [Fact]
     public void Penyesuaian_KelembapanRendah_MengurangiNilai()
@@ -80,6 +98,28 @@ public class KalkulatorHeatIndexTests
         Assert.Equal(Rothfusz(95, 10) - 0.75, KalkulatorHeatIndex.HitungF(95, 10), 9);
         // 81°F, 5%: (8/4) × √((17−14)/17) = 2 × 0,42008 = 0,84017 dikurangkan.
         Assert.Equal(Rothfusz(81, 5) - 2 * Math.Sqrt(3.0 / 17), KalkulatorHeatIndex.HitungF(81, 5), 9);
+    }
+
+    [Fact]
+    public void Penyesuaian_KelembapanRendah_DiBatasAtas112F_NolDanTidakNaN()
+    {
+        // 112 °F, RH 5 %: syarat terpenuhi (80 ≤ T ≤ 112, RH < 13) tetapi √((17−|112−95|)/17) = √0 = 0, jadi pengurangannya 0.
+        double hi = KalkulatorHeatIndex.HitungF(112, 5);
+        Assert.True(double.IsFinite(hi));
+        Assert.Equal(Rothfusz(112, 5), hi, 9);
+        // 111 °F: pengurangan ((13−5)/4) × √(1/17) = 2 × 0,24254 = 0,48507 dan benar-benar diterapkan.
+        Assert.Equal(Rothfusz(111, 5) - 2 * Math.Sqrt(1.0 / 17), KalkulatorHeatIndex.HitungF(111, 5), 9);
+        // 112,5 °F di luar rentang: tanpa penyesuaian (jika diterapkan, akar bilangan negatif = NaN).
+        Assert.Equal(Rothfusz(112.5, 5), KalkulatorHeatIndex.HitungF(112.5, 5), 9);
+    }
+
+    [Fact]
+    public void Penyesuaian_KelembapanTinggi_DiBatasBawah80F_MenambahPointTujuh()
+    {
+        // 80 °F, RH 90 %: ((90−85)/10) × ((87−80)/5) = 0,5 × 1,4 = 0,7 ditambahkan.
+        double hi = KalkulatorHeatIndex.HitungF(80, 90);
+        Assert.Equal(Rothfusz(80, 90) + 0.7, hi, 9);
+        Assert.InRange(hi - Rothfusz(80, 90), 0.69, 0.71);
     }
 
     [Fact]
@@ -126,6 +166,20 @@ public class KalkulatorHeatIndexTests
         Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorHeatIndex.HitungF(86, rh));
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void SuhuTidakHingga_Ditolak(double suhu)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorHeatIndex.HitungC(suhu, 70));
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorHeatIndex.HitungF(suhu, 70));
+    }
+
+    [Fact]
+    public void KelembapanTakHingga_Ditolak() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorHeatIndex.HitungC(30, double.PositiveInfinity));
+
     [Fact]
     public void KelembapanBatas_0Dan100_Diterima()
     {
@@ -147,18 +201,31 @@ public class KalkulatorWbgtTests
     [Fact]
     public void TekananUap_Suhu0_Rh100() => Assert.Equal(6.105, KalkulatorWbgt.TekananUapHpa(0, 100), 9);
 
-    // 30°C, 70%: e = 0,7 × 6,105 × exp(17,27×30/267,7) = 4,2735 × 6,92693 = 29,6010 hPa;
-    // WBGT = 17,01 + 0,393 × 29,6010 + 3,94 = 32,5832.
+    // 4 contoh BoM (docs/riset/swbgt-bom.md, "Contoh uji"), nilai tak dibulatkan, toleransi ±0,01.
+    [Theory]
+    [InlineData(30, 70, 32.5832)]
+    [InlineData(33, 60, 34.4694)]
+    [InlineData(35, 80, 41.3966)]
+    [InlineData(28, 90, 33.1424)]
+    public void Contoh_BoM(double suhu, double rh, double harapan) =>
+        Assert.InRange(KalkulatorWbgt.HitungC(suhu, rh), harapan - 0.01, harapan + 0.01);
+
     [Fact]
-    public void Contoh_30C_70Persen()
+    public void TekananUap_30C_70Persen() => Assert.Equal(29.60, KalkulatorWbgt.TekananUapHpa(30, 70), 2);
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void SuhuTidakHingga_Ditolak(double suhu)
     {
-        Assert.Equal(29.6010, KalkulatorWbgt.TekananUapHpa(30, 70), 3);
-        Assert.Equal(32.5832, KalkulatorWbgt.HitungC(30, 70), 3);
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorWbgt.HitungC(suhu, 70));
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorWbgt.TekananUapHpa(suhu, 70));
     }
 
-    // 35°C, 60%: e = 0,6 × 6,105 × exp(17,27×35/272,7) = 3,663 × 9,1757 = 33,610 hPa; WBGT = 19,845 + 13,209 + 3,94 = 36,994.
     [Fact]
-    public void Contoh_35C_60Persen() => Assert.Equal(36.994, KalkulatorWbgt.HitungC(35, 60), 2);
+    public void KelembapanTakHingga_Ditolak() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => KalkulatorWbgt.HitungC(30, double.PositiveInfinity));
 
     [Theory]
     [InlineData(-1)]

@@ -35,6 +35,22 @@ public class CuacaPenguraiTests
     }
 
     [Fact]
+    public void NilaiDiLuarRentangValid_JamDilewati_TidakMelempar()
+    {
+        // RH 150 (jam 1), suhu 999 (jam 2), RH -5 (jam 3) dilewati; jam 4 valid. Current dengan RH 130 → SaatIni null.
+        const string json = """
+        {"current":{"time":"2026-12-07T10:15","temperature_2m":31.2,"relative_humidity_2m":130},
+         "hourly":{"time":["2026-12-07T00:00","2026-12-07T01:00","2026-12-07T02:00","2026-12-07T03:00"],
+                   "temperature_2m":[26,27,999,28],"relative_humidity_2m":[150,-5,80,81]}}
+        """;
+        var l = Assert.Single(PenguraiOpenMeteo.Urai(json));
+        var p = Assert.Single(l.PerJam);
+        Assert.Equal(28, p.SuhuC);
+        Assert.Equal(81, p.Kelembapan);
+        Assert.Null(l.SaatIni);
+    }
+
+    [Fact]
     public void KelembapanNull_JamDilewati()
     {
         const string json = """{"hourly":{"time":["2026-12-07T00:00","2026-12-07T01:00"],"temperature_2m":[26,27],"relative_humidity_2m":[null,80]}}""";

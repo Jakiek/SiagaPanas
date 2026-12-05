@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace SiagaPanas.Core.Keamanan;
 
@@ -12,17 +13,24 @@ public static class PasswordHasher
     public const int Iterasi = 100_000;
     public const int UkuranSalt = 16;
     public const int UkuranHash = 32;
-    private const int IterasiMaksimal = 10_000_000; // cegah string rusak memicu perhitungan sangat lama
+    private const int IterasiMaksimal = 1_000_000; // cegah string rusak memicu perhitungan sangat lama
+
+    // UTF-8 tanpa BOM, tanpa melempar pada surrogate yatim (diganti U+FFFD): password apa pun tidak membuat Buat/Verifikasi melempar.
+    // Seed dan skrip database/alat/buat_hash.py memakai UTF-8 yang sama untuk teks valid.
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
 
     public static string Buat(string password)
     {
         ArgumentNullException.ThrowIfNull(password);
         byte[] salt = RandomNumberGenerator.GetBytes(UkuranSalt);
-        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterasi, HashAlgorithmName.SHA256, UkuranHash);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(Utf8.GetBytes(password), salt, Iterasi, HashAlgorithmName.SHA256, UkuranHash);
         return $"{Awalan}${Iterasi}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
     }
 
-    /// <summary>True jika password cocok. String tersimpan yang rusak mengembalikan false (tidak melempar).</summary>
+    /// <summary>
+    /// True jika password cocok. String tersimpan yang rusak mengembalikan false (tidak melempar): iterasi harus 1..1.000.000,
+    /// salt tepat 16 byte, hash tepat 32 byte.
+    /// </summary>
     public static bool Verifikasi(string password, string tersimpan)
     {
         if (password is null || tersimpan is null) return false;
@@ -41,9 +49,9 @@ public static class PasswordHasher
         {
             return false;
         }
-        if (salt.Length == 0 || harapan.Length == 0) return false;
+        if (salt.Length != UkuranSalt || harapan.Length != UkuranHash) return false;
 
-        byte[] hitung = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterasi, HashAlgorithmName.SHA256, harapan.Length);
+        byte[] hitung = Rfc2898DeriveBytes.Pbkdf2(Utf8.GetBytes(password), salt, iterasi, HashAlgorithmName.SHA256, UkuranHash);
         return CryptographicOperations.FixedTimeEquals(hitung, harapan);
     }
 

@@ -2,8 +2,7 @@ namespace SiagaPanas.Core.Model;
 
 /// <summary>
 /// Satu-satunya tempat konversi enum C# ↔ teks kolom PostgreSQL (docs/kontrak-domain.md).
-/// <see cref="LevelRisiko"/> dipetakan ke teks angka "0".."4" di sini; kolom aslinya smallint
-/// (lihat <see cref="KeAngka"/> dan <see cref="LevelDariAngka"/>).
+/// <see cref="LevelRisiko"/> TIDAK dipetakan ke teks: kolomnya smallint, gunakan <see cref="KeAngka"/> dan <see cref="LevelDariAngka"/>.
 /// </summary>
 public static class KodeDb
 {
@@ -47,11 +46,6 @@ public static class KodeDb
             (KategoriInsiden.HeatStroke, "heat_stroke"), (KategoriInsiden.Lainnya, "lainnya"),
         ],
         [typeof(JenisMetode)] = [(JenisMetode.HeatIndex, "heat_index"), (JenisMetode.Wbgt, "wbgt")],
-        [typeof(LevelRisiko)] =
-        [
-            (LevelRisiko.Aman, "0"), (LevelRisiko.Waspada, "1"), (LevelRisiko.SangatWaspada, "2"),
-            (LevelRisiko.Bahaya, "3"), (LevelRisiko.BahayaEkstrem, "4"),
-        ],
     };
 
     // Kamus dua arah per tipe enum dibuat sekali.

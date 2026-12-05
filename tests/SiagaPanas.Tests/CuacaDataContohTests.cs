@@ -73,4 +73,23 @@ public class CuacaDataContohTests
         Assert.Equal(2, banyak.Count);
         Assert.NotEqual(banyak[0].PerJam.Max(p => p.SuhuC), banyak[1].PerJam.Max(p => p.SuhuC));
     }
+
+    [Fact]
+    public async Task SemuaPembacaan_Valid_UntukKoordinatEkstrem()
+    {
+        // PembacaanCuaca memvalidasi nilai; data contoh tidak boleh pernah membuat pembacaan tidak valid.
+        foreach (var k in new[] { new Koordinat(-90, -180), new Koordinat(90, 180), new Koordinat(0, 0), new Koordinat(-7.8, 110.4) })
+        {
+            var hasil = await Buat().PrakiraanPerJamAsync(k, 16);
+            Assert.Equal(16 * 24, hasil.PerJam.Count);
+            Assert.All(hasil.PerJam, p =>
+            {
+                Assert.InRange(p.SuhuC, PembacaanCuaca.SuhuMinC, PembacaanCuaca.SuhuMaksC);
+                Assert.InRange(p.Kelembapan, 0, 100);
+                Assert.NotEqual(DateTimeKind.Utc, p.Waktu.Kind);
+            });
+            var kondisi = await Buat().KondisiSaatIniAsync(k);
+            Assert.InRange(kondisi.Pembacaan.Kelembapan, 0, 100);
+        }
+    }
 }

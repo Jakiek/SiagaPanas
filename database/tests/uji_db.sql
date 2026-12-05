@@ -132,8 +132,17 @@ $$ SELECT nilai FROM uji_id WHERE kunci = p_kunci $$;
 DO $$
 DECLARE l integer := pg_temp.id('lokasi');
 BEGIN
-    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('x','h','n','superadmin')$q$, '23514', 'peran buruk');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('uji_peran','h','n','superadmin')$q$, '23514', 'peran buruk');
     PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('','h','n','admin')$q$, '23514', 'username kosong');
+    -- aturan username sama dengan Core: ^[a-z0-9_.]{3,30}$
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('ab','h','n','admin')$q$, '23514', 'username 2 karakter');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('a2345678901234567890123456789012','h','n','admin')$q$, '23514', 'username 32 karakter');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('a23456789012345678901234567890x','h','n','admin')$q$, '23514', 'username 31 karakter');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('Budi','h','n','admin')$q$, '23514', 'username huruf besar');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('bu di','h','n','admin')$q$, '23514', 'username spasi');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('budi-s','h','n','admin')$q$, '23514', 'username tanda hubung');
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (E'budi\n','h','n','admin')$q$, '23514', 'username baris baru di akhir');
+    INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('abc','h','n','admin'), ('a2345678901234567890123456789a','h','n','admin'), ('a.b_c9','h','n','admin');
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','kantor',0,0)$q$, '23514', 'jenis lokasi buruk');
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','sekolah',90.0001,0)$q$, '23514', 'lat > 90');
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','sekolah',-91,0)$q$, '23514', 'lat < -90');

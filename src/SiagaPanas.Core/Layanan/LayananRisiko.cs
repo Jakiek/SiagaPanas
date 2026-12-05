@@ -25,7 +25,7 @@ public sealed class LayananRisiko(IPenyediaCuaca cuaca, PenilaiRisiko penilai, I
     private readonly IPenyediaCuaca _cuaca = cuaca ?? throw new ArgumentNullException(nameof(cuaca));
     private readonly PenilaiRisiko _penilai = penilai ?? throw new ArgumentNullException(nameof(penilai));
     private readonly PerencanaKegiatan _perencana = new(penilai);
-    private readonly Func<DateTime> _sekarang = sekarangWib ?? (() => DateTime.UtcNow.AddHours(7));
+    private readonly Func<DateTime> _sekarang = sekarangWib ?? WaktuWib.Sekarang;
 
     /// <summary>Prakiraan + penilaian per jam. Jika kegiatan olahraga diberikan, penilaian memakai WBGT.</summary>
     public async Task<HasilRisiko> PrakiraanRisikoAsync(Lokasi lokasi, Kegiatan? kegiatan = null, int hari = 7, CancellationToken ct = default)

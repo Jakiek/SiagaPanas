@@ -93,7 +93,8 @@ COMMENT ON TABLE aksi_rekomendasi IS
 -- -----------------------------------------------------------------------------
 CREATE TABLE pengguna (
     id             integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    username       text NOT NULL UNIQUE CHECK (char_length(btrim(username)) BETWEEN 1 AND 50),
+    -- Aturan sama dengan Pengguna.Username di Core: huruf kecil a-z, angka, '_' dan '.', 3-30 karakter.
+    username       text NOT NULL UNIQUE CHECK (username ~ '^[a-z0-9_.]{3,30}$'),
     password_hash  text NOT NULL CHECK (char_length(password_hash) > 0),
     nama           text NOT NULL CHECK (char_length(btrim(nama)) > 0),
     peran          text NOT NULL CHECK (peran IN ('admin','petugas')),

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using SiagaPanas.Core;
 using SiagaPanas.Core.Keamanan;
 
 namespace SiagaPanas.Tests;
@@ -91,5 +93,72 @@ public class PasswordHasherTests
         string? galat = PasswordHasher.ValidasiPassword(password);
         Assert.Equal(valid, galat is null);
         if (!valid) Assert.False(string.IsNullOrWhiteSpace(galat));
+    }
+
+    [Fact]
+    public void SurrogateYatim_TidakMelempar_DanRoundTripTetapLolos()
+    {
+        string password = "abc12345\uD800"; // surrogate tinggi tanpa pasangan
+        string hash = PasswordHasher.Buat(password);
+        Assert.True(PasswordHasher.Verifikasi(password, hash));
+        Assert.False(PasswordHasher.Verifikasi("abc12345", hash));
+        Assert.False(PasswordHasher.Verifikasi("abc12345\uDC00", PasswordHasher.Buat("xyz12345")));
+    }
+
+    [Fact]
+    public void IterasiDiAtasBatas_FalseDenganCepat()
+    {
+        string salt = Convert.ToBase64String(new byte[16]);
+        string hash = Convert.ToBase64String(new byte[32]);
+        var jam = Stopwatch.StartNew();
+        Assert.False(PasswordHasher.Verifikasi("abc12345", $"pbkdf2-sha256$2000000${salt}${hash}"));
+        Assert.False(PasswordHasher.Verifikasi("abc12345", $"pbkdf2-sha256$1000001${salt}${hash}"));
+        Assert.False(PasswordHasher.Verifikasi("abc12345", $"pbkdf2-sha256$0${salt}${hash}"));
+        Assert.True(jam.Elapsed < TimeSpan.FromSeconds(1), $"terlalu lama: {jam.Elapsed}");
+    }
+
+    [Theory]
+    [InlineData(8, 32)]    // salt 8 byte
+    [InlineData(15, 32)]
+    [InlineData(17, 32)]
+    [InlineData(16, 16)]   // hash 16 byte
+    [InlineData(16, 33)]
+    public void UkuranSaltDanHashSalah_False(int ukuranSalt, int ukuranHash)
+    {
+        string salt = Convert.ToBase64String(new byte[ukuranSalt]);
+        string hash = Convert.ToBase64String(new byte[ukuranHash]);
+        Assert.False(PasswordHasher.Verifikasi("abc12345", $"pbkdf2-sha256$1${salt}${hash}"));
+    }
+
+    [Fact]
+    public void IterasiSatu_DenganUkuranBenar_Diterima()
+    {
+        byte[] salt = new byte[16];
+        byte[] hash = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(
+            "abc12345", salt, 1, System.Security.Cryptography.HashAlgorithmName.SHA256, 32);
+        string tersimpan = $"pbkdf2-sha256$1${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+        Assert.True(PasswordHasher.Verifikasi("abc12345", tersimpan));
+    }
+
+    // Hash akun demo disalin dari database/seed.sql (INSERT INTO pengguna). Memastikan seed dan C# memakai algoritma dan encoding sama.
+    [Theory]
+    [InlineData("admin", "SiagaPanas#2026", "pbkdf2-sha256$100000$rsdsev+HyWoFKL7nOMsdwQ==$cFggwsZFfy0MkKp2BIwiKiOhKUiK/L1DLTqsZ20Fi/4=")]
+    [InlineData("petugas", "Petugas#2026", "pbkdf2-sha256$100000$TFxJRI/kTlaXHjI0t8d05Q==$HTa888ziOIIMRtKV0KXg90Xy+5IHiKor3aM6VT2gs08=")]
+    public void HashAkunDemoDariSeed_Terverifikasi(string pengguna, string password, string hashSeed)
+    {
+        Assert.True(PasswordHasher.Verifikasi(password, hashSeed), pengguna);
+        Assert.False(PasswordHasher.Verifikasi(password + "x", hashSeed));
+    }
+}
+
+public class WaktuWibTests
+{
+    [Fact]
+    public void Sekarang_UtcPlusTujuh_KindUnspecified()
+    {
+        var wib = WaktuWib.Sekarang();
+        Assert.Equal(DateTimeKind.Unspecified, wib.Kind);
+        var harapan = DateTime.UtcNow.AddHours(7);
+        Assert.True(Math.Abs((wib - harapan).TotalSeconds) < 5, $"{wib:o} vs {harapan:o}");
     }
 }

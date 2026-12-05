@@ -1,12 +1,23 @@
 namespace SiagaPanas.Core.Model;
 
-/// <summary>Kegiatan terjadwal di sebuah lokasi. Validasi ada di setter dan konstruktor.</summary>
+/// <summary>
+/// Kegiatan terjadwal di sebuah lokasi. Validasi ada di setter dan konstruktor.
+/// <para>
+/// Kesepadanan dengan database (docs/kontrak-domain.md): <c>JumlahPeserta</c> di model adalah <c>int?</c> (null atau ≥ 1);
+/// Data layer memetakan kolom DB 0 ↔ null (0 di DB berarti "tidak diisi"). Pasangan <c>JenisOlahraga</c>/<c>ProfilPeserta</c>
+/// dinormalkan agar CHECK DB (keduanya null atau keduanya terisi) selalu terpenuhi: jenis terisi dengan profil kosong
+/// → profil <c>BelumTerlatih</c> (bawaan konservatif); jenis kosong → profil dikosongkan.
+/// Waktu adalah waktu dinding WIB; <c>DateTimeKind.Utc</c> ditolak.
+/// </para>
+/// </summary>
 public class Kegiatan
 {
     private string _nama = "";
     private DateTime _mulai;
     private DateTime _selesai;
     private int? _jumlahPeserta;
+    private JenisOlahraga? _jenisOlahraga;
+    private ProfilPeserta? _profilPeserta;
 
     public const int DurasiMaksimalJam = 12;
 
@@ -14,9 +25,25 @@ public class Kegiatan
     public int LokasiId { get; set; }
     public Intensitas Intensitas { get; set; }
     public bool LuarRuang { get; set; }
-    public JenisOlahraga? JenisOlahraga { get; set; }
-    public ProfilPeserta? ProfilPeserta { get; set; }
     public StatusKegiatan Status { get; set; }
+
+    /// <summary>Jenis olahraga; null = bukan kegiatan olahraga (profil peserta ikut dikosongkan). Mengisi jenis tanpa profil mengisi profil BelumTerlatih.</summary>
+    public JenisOlahraga? JenisOlahraga
+    {
+        get => _jenisOlahraga;
+        set
+        {
+            _jenisOlahraga = value;
+            _profilPeserta = value is null ? null : _profilPeserta ?? Model.ProfilPeserta.BelumTerlatih;
+        }
+    }
+
+    /// <summary>Profil peserta; selalu null jika bukan olahraga, dan tidak pernah null jika olahraga. Menyetel null pada olahraga = BelumTerlatih.</summary>
+    public ProfilPeserta? ProfilPeserta
+    {
+        get => _profilPeserta;
+        set => _profilPeserta = _jenisOlahraga is null ? null : value ?? Model.ProfilPeserta.BelumTerlatih;
+    }
 
     public string Nama
     {
@@ -63,9 +90,11 @@ public class Kegiatan
         Status = status;
     }
 
-    /// <summary>Mengatur Mulai dan Selesai sekaligus: Selesai harus setelah Mulai dan durasi paling lama 12 jam.</summary>
+    /// <summary>Mengatur Mulai dan Selesai sekaligus: Selesai harus setelah Mulai, durasi paling lama 12 jam, dan Kind bukan Utc.</summary>
     public void AturWaktu(DateTime mulai, DateTime selesai)
     {
+        WaktuWib.PastikanLokal(mulai, nameof(mulai));
+        WaktuWib.PastikanLokal(selesai, nameof(selesai));
         if (selesai <= mulai) throw new ArgumentException("Selesai harus setelah Mulai.", nameof(selesai));
         if (selesai - mulai > TimeSpan.FromHours(DurasiMaksimalJam))
             throw new ArgumentException($"Durasi kegiatan paling lama {DurasiMaksimalJam} jam.", nameof(selesai));

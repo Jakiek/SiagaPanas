@@ -91,10 +91,13 @@ internal static class PenguraiOpenMeteo
     private static double? Skalar(JsonElement obj, string nama) =>
         obj.TryGetProperty(nama, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
 
-    /// <summary>Jam dengan suhu atau RH kosong dilewati (null).</summary>
+    /// <summary>Jam dengan suhu atau RH kosong, atau di luar rentang valid <see cref="PembacaanCuaca"/>, dilewati (null).</summary>
     private static PembacaanCuaca? Buat(JsonElement waktu, double? suhu, double? rh, double? semu, double? uv)
     {
         if (suhu is null || rh is null || waktu.ValueKind != JsonValueKind.String) return null;
+        if (!PembacaanCuaca.SuhuDanKelembapanValid(suhu.Value, rh.Value)) return null;
+        if (semu is { } s && !double.IsFinite(s)) semu = null;
+        if (uv is { } u && !double.IsFinite(u)) uv = null;
         if (!DateTime.TryParseExact(waktu.GetString(), FormatWaktu, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
             return null;
         return new PembacaanCuaca(DateTime.SpecifyKind(t, DateTimeKind.Unspecified), suhu.Value, rh.Value, semu, uv);

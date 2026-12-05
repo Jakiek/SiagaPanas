@@ -7,7 +7,7 @@ public static class KalkulatorHeatIndex
     public static double HitungF(double tF, double rh)
     {
         CekKelembapan(rh);
-        if (double.IsNaN(tF)) throw new ArgumentOutOfRangeException(nameof(tF), "Suhu bukan angka.");
+        if (!double.IsFinite(tF)) throw new ArgumentOutOfRangeException(nameof(tF), tF, "Suhu harus angka hingga (bukan NaN/Infinity).");
 
         // 1. Rumus sederhana (Steadman).
         double sederhana = 0.5 * (tF + 61.0 + (tF - 68.0) * 1.2 + rh * 0.094);
@@ -36,11 +36,20 @@ public static class KalkulatorHeatIndex
     }
 
     /// <summary>Heat index dalam °C untuk suhu tC (°C) dan kelembapan rh (0–100 %).</summary>
-    public static double HitungC(double tC, double rh) => (HitungF(tC * 9.0 / 5.0 + 32.0, rh) - 32.0) * 5.0 / 9.0;
+    public static double HitungC(double tC, double rh)
+    {
+        CekSuhuC(tC, nameof(tC));
+        return (HitungF(tC * 9.0 / 5.0 + 32.0, rh) - 32.0) * 5.0 / 9.0;
+    }
+
+    internal static void CekSuhuC(double tC, string nama)
+    {
+        if (!double.IsFinite(tC)) throw new ArgumentOutOfRangeException(nama, tC, "Suhu harus angka hingga (bukan NaN/Infinity).");
+    }
 
     internal static void CekKelembapan(double rh)
     {
-        if (double.IsNaN(rh) || rh is < 0 or > 100)
+        if (!double.IsFinite(rh) || rh is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(rh), "Kelembapan harus 0–100 %.");
     }
 }

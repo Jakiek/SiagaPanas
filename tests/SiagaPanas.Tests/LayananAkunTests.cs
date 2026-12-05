@@ -12,13 +12,22 @@ public class LayananAkunTests
         private readonly List<Pengguna> _daftar = [];
         private int _id = 10;
         public int SimpanDenganPassword;
+        public int SimpanBiasa;
 
         public void Tambah(string username, string password, Peran peran = Peran.Petugas, bool aktif = true) =>
             _daftar.Add(Pengguna.Buat(++_id, username, "Nama " + username, peran, PasswordHasher.Buat(password), aktif));
 
         public Task<IReadOnlyList<Pengguna>> SemuaAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Pengguna>>(_daftar.ToList());
         public Task<Pengguna?> AmbilAsync(int id, CancellationToken ct = default) => Task.FromResult(_daftar.FirstOrDefault(p => p.Id == id));
-        public Task<int> SimpanAsync(Pengguna e, CancellationToken ct = default) => Task.FromResult(e.Id);
+        // Id 0 = INSERT dengan hash tersimpan di objek (jalur Pengguna.Baru); selain itu UPDATE tanpa mengubah hash.
+        public Task<int> SimpanAsync(Pengguna e, CancellationToken ct = default)
+        {
+            SimpanBiasa++;
+            int id = e.Id == 0 ? ++_id : e.Id;
+            _daftar.RemoveAll(x => x.Id == id);
+            _daftar.Add(Pengguna.Buat(id, e.Username, e.Nama, e.Peran, e.AmbilHashUntukPenyimpanan(), e.Aktif));
+            return Task.FromResult(id);
+        }
         public Task HapusAsync(int id, CancellationToken ct = default) => Task.CompletedTask;
         public Task<Pengguna?> CariUsernameAsync(string username, CancellationToken ct = default) =>
             Task.FromResult(_daftar.FirstOrDefault(p => p.Username == username));
@@ -109,6 +118,9 @@ public class LayananAkunTests
         var ok = await l.BuatPenggunaAsync("budi.s", "Budi Santoso", Peran.Admin, "Rahasia123");
         Assert.True(ok.Berhasil);
         Assert.NotNull(ok.Id);
+        Assert.True(ok.Id > 0);
+        Assert.Equal(1, repo.SimpanBiasa);          // jalur INSERT: Pengguna.Baru + SimpanAsync
+        Assert.Equal(0, repo.SimpanDenganPassword); // bukan jalur ubah password
         var masuk = await l.MasukAsync("budi.s", "Rahasia123");
         Assert.True(masuk.Berhasil);
         Assert.Equal(Peran.Admin, masuk.Pengguna!.Peran);

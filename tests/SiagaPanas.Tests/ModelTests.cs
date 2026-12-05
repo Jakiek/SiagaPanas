@@ -114,6 +114,44 @@ public class PenggunaTests
         p.Username = "baru.1";
         Assert.Equal("baru.1", p.Username);
     }
+
+    [Fact]
+    public void Baru_IdNol_Aktif_HashTerbentukDariPassword()
+    {
+        var p = Pengguna.Baru("ani_01", "  Ani  ", Peran.Petugas, "Rahasia123");
+        Assert.Equal(0, p.Id);
+        Assert.True(p.Aktif);
+        Assert.IsType<Petugas>(p);
+        Assert.Equal("Ani", p.Nama);
+        Assert.True(p.VerifikasiPassword("Rahasia123"));
+        Assert.False(p.VerifikasiPassword("Rahasia124"));
+        string hash = p.AmbilHashUntukPenyimpanan();
+        Assert.StartsWith("pbkdf2-sha256$100000$", hash);
+        Assert.NotEqual(hash, Pengguna.Baru("ani_01", "Ani", Peran.Petugas, "Rahasia123").AmbilHashUntukPenyimpanan()); // salt acak
+        Assert.True(PasswordHasher.Verifikasi("Rahasia123", hash));
+    }
+
+    [Theory]
+    [InlineData("pendek1", "Password minimal 8 karakter.")]
+    [InlineData("TanpaAngka", "Password harus memuat angka.")]
+    [InlineData("12345678", "Password harus memuat huruf.")]
+    public void Baru_PasswordLemah_ArgumentExceptionDenganPesanAturan(string password, string pesan)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Pengguna.Baru("ani_01", "Ani", Peran.Admin, password));
+        Assert.StartsWith(pesan, ex.Message);
+    }
+
+    [Fact]
+    public void Baru_UsernameAtauPeranTidakValid_Ditolak()
+    {
+        Assert.Throws<ArgumentException>(() => Pengguna.Baru("Ani", "Ani", Peran.Admin, "Rahasia123"));
+        Assert.Throws<ArgumentException>(() => Pengguna.Baru("ani_01", "Ani", (Peran)9, "Rahasia123"));
+        Assert.Throws<ArgumentException>(() => Pengguna.Baru("ani_01", "Ani", Peran.Admin, null!));
+    }
+
+    [Fact]
+    public void AmbilHashUntukPenyimpanan_SamaDenganHashPembuatan() =>
+        Assert.Equal(Hash, Buat(Peran.Admin).AmbilHashUntukPenyimpanan());
 }
 
 public class LokasiTests
@@ -137,6 +175,30 @@ public class LokasiTests
         Assert.Equal(Yogyakarta, l.Koordinat);
         Assert.Empty(l.KelompokRentan);
         Assert.False(l.PunyaKelompokRentan);
+    }
+
+    [Fact]
+    public void Koordinat_SetterMenolakNull()
+    {
+        var l = BuatLokasi();
+        Assert.Throws<ArgumentNullException>(() => l.Koordinat = null!);
+        Assert.Equal(Yogyakarta, l.Koordinat);
+        l.Koordinat = new Koordinat(1, 2);
+        Assert.Equal(new Koordinat(1, 2), l.Koordinat);
+        Assert.Throws<ArgumentNullException>(() => Lokasi.Buat(JenisLokasi.Sekolah, 1, "A", null!, null));
+    }
+
+    [Fact]
+    public void KelompokRentan_HanyaBaca_TidakBisaDiubahDariLuar()
+    {
+        var l = BuatLokasi();
+        l.AturKelompokRentan([new(KategoriRentan.Anak, 3)]);
+        var daftar = l.KelompokRentan;
+        Assert.False(daftar is List<KelompokRentan>);
+        var ilist = Assert.IsAssignableFrom<IList<KelompokRentan>>(daftar);
+        Assert.True(ilist.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => ilist.Add(new KelompokRentan(KategoriRentan.Lansia, 1)));
+        Assert.Single(l.KelompokRentan);
     }
 
     [Fact]
@@ -301,6 +363,56 @@ public class KegiatanTests
     }
 
     [Fact]
+    public void JenisOlahragaTerisi_ProfilKosong_JadiBelumTerlatih()
+    {
+        var k = BuatKegiatan(Jam(8), Jam(9), olahraga: JenisOlahraga.Lari, profil: null);
+        Assert.Equal(ProfilPeserta.BelumTerlatih, k.ProfilPeserta);
+        Assert.True(k.AdalahOlahraga);
+        var t = BuatKegiatan(Jam(8), Jam(9), olahraga: JenisOlahraga.Lari, profil: ProfilPeserta.Terlatih);
+        Assert.Equal(ProfilPeserta.Terlatih, t.ProfilPeserta);
+    }
+
+    [Fact]
+    public void JenisOlahragaKosong_ProfilDipaksaNull()
+    {
+        var k = BuatKegiatan(Jam(8), Jam(9), olahraga: null, profil: ProfilPeserta.Terlatih);
+        Assert.Null(k.JenisOlahraga);
+        Assert.Null(k.ProfilPeserta);
+        k.ProfilPeserta = ProfilPeserta.Terlatih; // tetap null selama bukan olahraga
+        Assert.Null(k.ProfilPeserta);
+    }
+
+    [Fact]
+    public void PasanganOlahragaProfil_TetapKonsistenSaatDiubah()
+    {
+        var k = BuatKegiatan(Jam(8), Jam(9), olahraga: JenisOlahraga.Lari, profil: ProfilPeserta.Terlatih);
+        k.JenisOlahraga = JenisOlahraga.Hiking;              // ganti jenis: profil dipertahankan
+        Assert.Equal(ProfilPeserta.Terlatih, k.ProfilPeserta);
+        k.ProfilPeserta = null;                              // olahraga tidak boleh tanpa profil
+        Assert.Equal(ProfilPeserta.BelumTerlatih, k.ProfilPeserta);
+        k.JenisOlahraga = null;                              // bukan olahraga: profil ikut kosong
+        Assert.Null(k.ProfilPeserta);
+        k.JenisOlahraga = JenisOlahraga.SepakBola;           // jadi olahraga lagi: bawaan konservatif
+        Assert.Equal(ProfilPeserta.BelumTerlatih, k.ProfilPeserta);
+        // invarian DB: keduanya null atau keduanya terisi
+        Assert.Equal(k.JenisOlahraga is null, k.ProfilPeserta is null);
+    }
+
+    [Fact]
+    public void WaktuUtc_Ditolak_DenganPesanIndonesia()
+    {
+        var utc = DateTime.SpecifyKind(Jam(8), DateTimeKind.Utc);
+        var ex = Assert.Throws<ArgumentException>(() => BuatKegiatan(utc, Jam(9)));
+        Assert.Contains("WIB lokal", ex.Message);
+        Assert.Throws<ArgumentException>(() => BuatKegiatan(Jam(8), DateTime.SpecifyKind(Jam(9), DateTimeKind.Utc)));
+        var k = BuatKegiatan(Jam(8), Jam(9));
+        Assert.Throws<ArgumentException>(() => k.AturWaktu(utc, utc.AddHours(1)));
+        Assert.Equal(Jam(8), k.Mulai); // tidak berubah
+        k.AturWaktu(DateTime.SpecifyKind(Jam(10), DateTimeKind.Local), DateTime.SpecifyKind(Jam(11), DateTimeKind.Unspecified)); // Local/Unspecified diterima
+        Assert.Equal(1, k.DurasiJam);
+    }
+
+    [Fact]
     public void JumlahPeserta_Validasi()
     {
         var k = BuatKegiatan(Jam(8), Jam(9));
@@ -344,4 +456,65 @@ public class InsidenTests
 
     [Fact]
     public void Tindakan_KosongDiperbolehkan() => Assert.Equal("", Buat(tindakan: "").Tindakan);
+}
+
+public class PembacaanCuacaTests
+{
+    [Fact]
+    public void Valid_BatasDiterima()
+    {
+        _ = new PembacaanCuaca(Jam(8), -50, 0);
+        _ = new PembacaanCuaca(Jam(8), 70, 100, 80, 15);
+        var p = new PembacaanCuaca(Jam(8), 30, 70, 35.5, 7);
+        Assert.Equal((30.0, 70.0, 35.5, 7.0), (p.SuhuC, p.Kelembapan, p.SuhuSemuC, p.IndeksUv));
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 50)]
+    [InlineData(double.PositiveInfinity, 50)]
+    [InlineData(double.NegativeInfinity, 50)]
+    [InlineData(-50.1, 50)]
+    [InlineData(70.1, 50)]
+    [InlineData(30, double.NaN)]
+    [InlineData(30, double.PositiveInfinity)]
+    [InlineData(30, -0.1)]
+    [InlineData(30, 100.1)]
+    public void SuhuAtauKelembapanTidakValid_Ditolak(double suhu, double rh) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PembacaanCuaca(Jam(8), suhu, rh));
+
+    [Fact]
+    public void NilaiOpsionalTakHingga_Ditolak()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PembacaanCuaca(Jam(8), 30, 70, double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PembacaanCuaca(Jam(8), 30, 70, null, double.PositiveInfinity));
+        _ = new PembacaanCuaca(Jam(8), 30, 70, null, null); // null boleh
+    }
+
+    [Fact]
+    public void WithExpression_JugaDivalidasi()
+    {
+        var p = new PembacaanCuaca(Jam(8), 30, 70);
+        Assert.Throws<ArgumentOutOfRangeException>(() => p with { SuhuC = double.NaN });
+        Assert.Throws<ArgumentOutOfRangeException>(() => p with { Kelembapan = 101 });
+        Assert.Throws<ArgumentException>(() => p with { Waktu = DateTime.SpecifyKind(Jam(9), DateTimeKind.Utc) });
+        Assert.Equal(31, (p with { SuhuC = 31 }).SuhuC);
+    }
+
+    [Fact]
+    public void WaktuUtc_Ditolak() =>
+        Assert.Contains("WIB lokal", Assert.Throws<ArgumentException>(() =>
+            new PembacaanCuaca(DateTime.SpecifyKind(Jam(8), DateTimeKind.Utc), 30, 70)).Message);
+
+    [Fact]
+    public void Record_SamaNilai_Sama() =>
+        Assert.Equal(new PembacaanCuaca(Jam(8), 30, 70, 33, 2), new PembacaanCuaca(Jam(8), 30, 70, 33, 2));
+
+    [Fact]
+    public void SuhuDanKelembapanValid_Pemeriksa()
+    {
+        Assert.True(PembacaanCuaca.SuhuDanKelembapanValid(30, 70));
+        Assert.False(PembacaanCuaca.SuhuDanKelembapanValid(99, 70));
+        Assert.False(PembacaanCuaca.SuhuDanKelembapanValid(30, 120));
+        Assert.False(PembacaanCuaca.SuhuDanKelembapanValid(double.NaN, 70));
+    }
 }

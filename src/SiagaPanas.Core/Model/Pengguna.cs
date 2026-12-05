@@ -2,7 +2,10 @@ using SiagaPanas.Core.Keamanan;
 
 namespace SiagaPanas.Core.Model;
 
-/// <summary>Pengguna aplikasi. Hak akses dan menu ditentukan subclass (polimorfisme).</summary>
+/// <summary>
+/// Pengguna aplikasi. Hak akses dan menu ditentukan subclass (polimorfisme). Aturan username
+/// <c>^[a-z0-9_.]{3,30}$</c> sama dengan CHECK <c>pengguna.username</c> di database.
+/// </summary>
 public abstract class Pengguna
 {
     private string _username = "";
@@ -40,6 +43,12 @@ public abstract class Pengguna
 
     public bool VerifikasiPassword(string password) => PasswordHasher.Verifikasi(password, HashPassword);
 
+    /// <summary>
+    /// Hash tersimpan (format PasswordHasher) untuk ditulis ke <c>pengguna.password_hash</c>. Hanya untuk Data layer
+    /// (InternalsVisibleTo); jangan ditampilkan atau dicatat.
+    /// </summary>
+    internal string AmbilHashUntukPenyimpanan() => HashPassword;
+
     public abstract bool BolehMengelolaPengguna();
     public abstract bool BolehMengubahLokasi();
 
@@ -53,6 +62,18 @@ public abstract class Pengguna
         Peran.Petugas => new Petugas(id, username, nama, hashPassword, aktif),
         _ => throw new ArgumentException($"Peran tidak dikenal: {peran}.", nameof(peran)),
     };
+
+    /// <summary>
+    /// Pengguna baru (Id 0, aktif) dari password polos: password divalidasi dengan <see cref="PasswordHasher.ValidasiPassword"/>
+    /// (ArgumentException dengan pesan aturan itu jika gagal), lalu di-hash. Inilah jalur INSERT:
+    /// <c>IRepositoriPengguna.SimpanAsync</c> dengan Id == 0 menyimpan hash dari objek ini (<see cref="AmbilHashUntukPenyimpanan"/>).
+    /// </summary>
+    public static Pengguna Baru(string username, string nama, Peran peran, string passwordPlain)
+    {
+        string? galat = PasswordHasher.ValidasiPassword(passwordPlain);
+        if (galat is not null) throw new ArgumentException(galat, nameof(passwordPlain));
+        return Buat(0, username, nama, peran, PasswordHasher.Buat(passwordPlain), aktif: true);
+    }
 
     private static string CekUsername(string? username)
     {

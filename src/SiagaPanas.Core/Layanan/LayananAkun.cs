@@ -69,8 +69,8 @@ public sealed class LayananAkun(IRepositoriPengguna repo)
         try
         {
             if (await _repo.CariUsernameAsync(kunci, ct) is not null) return new HasilAkun(false, "Username sudah dipakai.");
-            var baru = Pengguna.Buat(0, kunci, nama ?? "", peran, PasswordHasher.Buat(password), aktif: true);
-            int id = await _repo.SimpanDenganPasswordAsync(baru, password, ct);
+            var baru = Pengguna.Baru(kunci, nama ?? "", peran, password);
+            int id = await _repo.SimpanAsync(baru, ct); // Id 0 = INSERT dengan hash dari Pengguna.Baru
             return new HasilAkun(true, null, id);
         }
         catch (ArgumentException ex)

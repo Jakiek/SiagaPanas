@@ -110,11 +110,63 @@ public class CekBentrokTests
     }
 
     [Fact]
-    public void TanpaDataCuaca_TidakBentrok()
+    public void TanpaDataCuaca_TidakTerbuktiBentrok_TapiDataTidakLengkap()
     {
+        // Tanpa data bukan "Aman": Bentrok false hanya berarti tidak terbukti; DataLengkap false dan jam tanpa data dihitung.
         var hasil = Perencana(_ => LevelRisiko.Bahaya).CekBentrok(BuatKegiatan(Jam(9), Jam(11)), BuatLokasi(), []);
         Assert.False(hasil.Bentrok);
         Assert.Equal(LevelRisiko.Aman, hasil.LevelTertinggi);
+        Assert.False(hasil.DataLengkap);
+        Assert.Equal(2, hasil.JamTanpaData);
+        Assert.Empty(hasil.SemuaJam);
+    }
+
+    [Fact]
+    public void DataLengkap_SemuaJamKegiatanAda()
+    {
+        var hasil = Perencana(_ => LevelRisiko.Aman).CekBentrok(BuatKegiatan(Jam(9), Jam(12)), BuatLokasi(), Rentang(6, 18));
+        Assert.True(hasil.DataLengkap);
+        Assert.Equal(0, hasil.JamTanpaData);
+    }
+
+    [Fact]
+    public void DataTidakLengkap_JamHilangDiTengah()
+    {
+        var data = Rentang(6, 18).Where(c => c.Waktu.Hour != 10).ToList();
+        var hasil = Perencana(_ => LevelRisiko.Aman).CekBentrok(BuatKegiatan(Jam(9), Jam(12)), BuatLokasi(), data);
+        Assert.False(hasil.DataLengkap);
+        Assert.Equal(1, hasil.JamTanpaData);
+        Assert.Equal(2, hasil.SemuaJam.Count);
+    }
+
+    [Fact]
+    public void DataTidakLengkap_HanyaJamDiLuarKegiatanTersedia()
+    {
+        var hasil = Perencana(_ => LevelRisiko.Bahaya).CekBentrok(BuatKegiatan(Jam(9), Jam(12)), BuatLokasi(), Rentang(13, 18));
+        Assert.False(hasil.DataLengkap);
+        Assert.Equal(3, hasil.JamTanpaData);
+    }
+
+    [Fact]
+    public void JamSetengah_JamPenuhYangBeririsanDiharapkan()
+    {
+        // 09.30–11.00 butuh jam 09 dan 10; hanya jam 10 ada → 1 jam tanpa data.
+        var k = BuatKegiatan(Jam(9).AddMinutes(30), Jam(11));
+        var hasil = Perencana(_ => LevelRisiko.Aman).CekBentrok(k, BuatLokasi(), [Cuaca(Jam(10))]);
+        Assert.False(hasil.DataLengkap);
+        Assert.Equal(1, hasil.JamTanpaData);
+        // 09.00–10.30 butuh jam 09 dan 10 (jam 10 sebagian).
+        var k2 = BuatKegiatan(Jam(9), Jam(10).AddMinutes(30));
+        var lengkap = Perencana(_ => LevelRisiko.Aman).CekBentrok(k2, BuatLokasi(), Rentang(9, 11));
+        Assert.True(lengkap.DataLengkap);
+    }
+
+    [Fact]
+    public void DalamRuang_TidakDinilai_DataLengkapTanpaJamHilang()
+    {
+        var hasil = Perencana(_ => LevelRisiko.Bahaya).CekBentrok(BuatKegiatan(Jam(9), Jam(11), luarRuang: false), BuatLokasi(), []);
+        Assert.True(hasil.DataLengkap);
+        Assert.Equal(0, hasil.JamTanpaData);
     }
 
     [Fact]
@@ -265,6 +317,33 @@ public class SarankanJamAmanTests
         var p = Perencana(w => w.Date >= Hari0.AddDays(7) ? LevelRisiko.Aman : LevelRisiko.Bahaya);
         var data = Enumerable.Range(0, 9).SelectMany(h => Rentang(0, 24, h)).ToList();
         Assert.Null(p.SarankanJamAman(BuatKegiatan(Jam(9), Jam(10)), BuatLokasi(), data, Jam(0)));
+    }
+
+    [Fact]
+    public void BatasTujuhHari_JendelaTepatPlusTujuhHariJam0600_Null()
+    {
+        // mulaiCari 06.00; satu-satunya jam aman tepat +7 hari 06.00 (batas eksklusif) → null.
+        var p = Perencana(w => w == Jam(6, 7) ? LevelRisiko.Aman : LevelRisiko.Bahaya);
+        var data = Enumerable.Range(0, 9).SelectMany(h => Rentang(0, 24, h)).ToList();
+        Assert.Null(p.SarankanJamAman(BuatKegiatan(Jam(9), Jam(10)), BuatLokasi(), data, Jam(6)));
+    }
+
+    [Fact]
+    public void BatasTujuhHari_JendelaSatuJamSebelumBatas_Ditemukan()
+    {
+        // Kontrol positif: jam aman terakhir yang sah = +6 hari 20.00 (selesai 21.00, dalam jam operasional).
+        var p = Perencana(w => w == Jam(20, 6) ? LevelRisiko.Aman : LevelRisiko.Bahaya);
+        var data = Enumerable.Range(0, 9).SelectMany(h => Rentang(0, 24, h)).ToList();
+        Assert.Equal(Jam(20, 6), p.SarankanJamAman(BuatKegiatan(Jam(9), Jam(10)), BuatLokasi(), data, Jam(6)));
+    }
+
+    [Fact]
+    public void MulaiCariUtc_Ditolak()
+    {
+        var utc = DateTime.SpecifyKind(Jam(9), DateTimeKind.Utc);
+        var ex = Assert.Throws<ArgumentException>(() =>
+            Perencana(_ => LevelRisiko.Aman).SarankanJamAman(BuatKegiatan(Jam(9), Jam(10)), BuatLokasi(), Rentang(5, 21), utc));
+        Assert.Contains("WIB lokal", ex.Message);
     }
 
     [Fact]

@@ -45,32 +45,55 @@ public class MetodeWbgtTests
 {
     private static MetodeWbgt Bawaan() => new(AmbangWbgtBawaan.Tabel);
 
-    // Tabel bawaan (placeholder NSCA): batas 27,8 / 30,0 / 32,2, MinC inklusif.
-    [Theory]
-    [InlineData(ProfilPeserta.Terlatih)]
-    [InlineData(ProfilPeserta.BelumTerlatih)]
-    public void BatasLevel_PerProfil(ProfilPeserta profil)
+    // Batas tercetak ACSM 2023 Tabel 7 Kategori 3 (docs/riset/wbgt-acsm-2023.md). WBGT dibulatkan 1 desimal (AwayFromZero),
+    // lalu min ≤ v ≤ max: tepat di bawah, tepat di, dan tepat di atas setiap batas (termasuk nilai tengah-celah 0,05).
+    public static TheoryData<double, int> TepiBelumTerlatih => new()
     {
-        var m = Bawaan();
-        (double wbgt, LevelRisiko level)[] kasus =
-        [
-            (-3, LevelRisiko.Aman), (0, LevelRisiko.Aman), (27.7999, LevelRisiko.Aman),
-            (27.8, LevelRisiko.Waspada), (27.8001, LevelRisiko.Waspada), (29.9999, LevelRisiko.Waspada),
-            (30.0, LevelRisiko.SangatWaspada), (30.0001, LevelRisiko.SangatWaspada), (32.1999, LevelRisiko.SangatWaspada),
-            (32.2, LevelRisiko.Bahaya), (32.2001, LevelRisiko.Bahaya), (45, LevelRisiko.Bahaya),
-        ];
-        foreach (var (wbgt, level) in kasus)
-            Assert.Equal(level, m.CariAmbang(profil, wbgt).Level);
-    }
+        { -3, 0 }, { 0, 0 }, { 18.3, 0 }, { 18.34, 0 }, { 18.35, 1 }, { 18.4, 1 },
+        { 25.6, 1 }, { 25.64, 1 }, { 25.65, 2 }, { 25.7, 2 }, { 25.74, 2 },
+        { 27.8, 2 }, { 27.84, 2 }, { 27.85, 3 }, { 27.9, 3 }, { 27.94, 3 },
+        { 30.0, 3 }, { 30.04, 3 }, { 30.05, 4 }, { 30.1, 4 }, { 30.2, 4 }, { 45, 4 },
+    };
+
+    public static TheoryData<double, int> TepiTerlatih => new()
+    {
+        { -3, 0 }, { 0, 0 }, { 25.6, 0 }, { 25.64, 0 }, { 25.65, 1 }, { 25.7, 1 }, { 25.74, 1 },
+        { 27.8, 1 }, { 27.84, 1 }, { 27.85, 2 }, { 27.9, 2 }, { 27.94, 2 },
+        { 30.0, 2 }, { 30.04, 2 }, { 30.05, 3 }, { 30.1, 3 },
+        { 32.2, 3 }, { 32.24, 3 }, { 32.25, 4 }, { 32.3, 4 }, { 32.4, 4 }, { 50, 4 },
+    };
+
+    [Theory]
+    [MemberData(nameof(TepiBelumTerlatih))]
+    public void Batas_BelumTerlatih(double wbgt, int level) =>
+        Assert.Equal((LevelRisiko)level, Bawaan().CariAmbang(ProfilPeserta.BelumTerlatih, wbgt).Level);
+
+    [Theory]
+    [MemberData(nameof(TepiTerlatih))]
+    public void Batas_Terlatih(double wbgt, int level) =>
+        Assert.Equal((LevelRisiko)level, Bawaan().CariAmbang(ProfilPeserta.Terlatih, wbgt).Level);
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void CariAmbang_TidakHingga_Ditolak(double wbgt) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => Bawaan().CariAmbang(ProfilPeserta.Terlatih, wbgt));
 
     [Fact]
-    public void ProfilBerbedaMemakaiAmbangMasingMasing()
+    public void ProfilBenarBenarBerbeda_27C_BelumTerlatihLevel2_TerlatihLevel1()
     {
-        // Tabel uji: Terlatih lebih longgar (batas Waspada 30), BelumTerlatih 27.
-        var tabel = TabelDuaProfil(terlatihBatas: 30.0, belumBatas: 27.0);
-        var m = new MetodeWbgt(tabel);
-        Assert.Equal(LevelRisiko.Aman, m.CariAmbang(ProfilPeserta.Terlatih, 28).Level);
-        Assert.Equal(LevelRisiko.Waspada, m.CariAmbang(ProfilPeserta.BelumTerlatih, 28).Level);
+        var m = Bawaan();
+        Assert.Equal(LevelRisiko.SangatWaspada, m.CariAmbang(ProfilPeserta.BelumTerlatih, 27.0).Level);
+        Assert.Equal(LevelRisiko.Waspada, m.CariAmbang(ProfilPeserta.Terlatih, 27.0).Level);
+        // Dan lewat Nilai(): suhu/RH dengan sWBGT ≈ 27,0 °C (T = 27,8 °C, RH = 50 % → 27,02).
+        var lokasi = DataUji.BuatLokasi(JenisLokasi.Olahraga);
+        var cuaca = DataUji.Cuaca(DataUji.Jam(9), 27.8, 50);
+        double wbgt = SiagaPanas.Core.Kalkulasi.KalkulatorWbgt.HitungC(27.8, 50);
+        Assert.InRange(wbgt, 26.95, 27.05);
+        var belum = DataUji.BuatKegiatan(DataUji.Jam(9), DataUji.Jam(10), olahraga: JenisOlahraga.Lari, profil: ProfilPeserta.BelumTerlatih);
+        var terlatih = DataUji.BuatKegiatan(DataUji.Jam(9), DataUji.Jam(10), olahraga: JenisOlahraga.Lari, profil: ProfilPeserta.Terlatih);
+        Assert.Equal(LevelRisiko.SangatWaspada, m.Nilai(cuaca, lokasi, belum).LevelDasar);
+        Assert.Equal(LevelRisiko.Waspada, m.Nilai(cuaca, lokasi, terlatih).LevelDasar);
     }
 
     [Fact]
@@ -78,7 +101,7 @@ public class MetodeWbgtTests
     {
         var m = new MetodeWbgt(TabelDuaProfil(terlatihBatas: 40.0, belumBatas: 22.0));
         var lokasi = DataUji.BuatLokasi(JenisLokasi.Olahraga);
-        // 25°C/50% → WBGT ≈ 24,3: Aman untuk Terlatih, Waspada untuk BelumTerlatih.
+        // 25°C/50% → WBGT ≈ 24,3: Aman untuk Terlatih (batas 40), Waspada untuk BelumTerlatih (batas 22).
         var cuaca = DataUji.Cuaca(DataUji.Jam(9), 25, 50);
         var tanpaProfil = DataUji.BuatKegiatan(DataUji.Jam(9), DataUji.Jam(10), olahraga: JenisOlahraga.Lari, profil: null);
         var terlatih = DataUji.BuatKegiatan(DataUji.Jam(9), DataUji.Jam(10), olahraga: JenisOlahraga.Lari, profil: ProfilPeserta.Terlatih);
@@ -88,24 +111,59 @@ public class MetodeWbgtTests
     }
 
     [Theory]
-    [InlineData(30, 0, 20.95, LevelRisiko.Aman)]
-    [InlineData(28, 60, 28.70, LevelRisiko.Waspada)]
-    [InlineData(30, 70, 32.58, LevelRisiko.Bahaya)]
-    public void Nilai_WbgtDanLevelDariCuaca(double suhu, double rh, double wbgt, LevelRisiko harapan)
+    [InlineData(30, 0, 20.95, LevelRisiko.Waspada)]     // belum terlatih: 20,95 ∈ 18,4–25,6
+    [InlineData(28, 60, 28.70, LevelRisiko.Bahaya)]     // 28,70 ∈ 27,9–30,0
+    [InlineData(30, 70, 32.58, LevelRisiko.BahayaEkstrem)] // 32,58 ≥ 30,1
+    [InlineData(10, 50, 12.02, LevelRisiko.Aman)]       // ≤ 18,3
+    public void Nilai_WbgtDanLevelDariCuaca_BelumTerlatih(double suhu, double rh, double wbgt, LevelRisiko harapan)
     {
         var kegiatan = DataUji.BuatKegiatan(DataUji.Jam(9), DataUji.Jam(10), olahraga: JenisOlahraga.Lari);
         var hasil = Bawaan().Nilai(DataUji.Cuaca(DataUji.Jam(9), suhu, rh), DataUji.BuatLokasi(JenisLokasi.Olahraga), kegiatan);
-        Assert.Equal(wbgt, hasil.NilaiC, 2);
+        Assert.Equal(wbgt, hasil.NilaiC, 1);
         Assert.Equal(harapan, hasil.LevelDasar);
         Assert.Equal(JenisMetode.Wbgt, hasil.Metode);
         Assert.False(string.IsNullOrWhiteSpace(hasil.AksiSingkat));
     }
 
     [Fact]
-    public void TabelBawaan_Valid_DanSelaluMenutup()
+    public void TabelBawaan_SamaDenganSeedSql()
     {
-        Assert.Equal(8, AmbangWbgtBawaan.Tabel.Count);
-        _ = new MetodeWbgt(AmbangWbgtBawaan.Tabel); // tidak melempar
+        // Sepuluh baris persis seperti database/seed.sql (INSERT INTO ambang_wbgt).
+        (ProfilPeserta, int, double, double?, string)[] seed =
+        [
+            (ProfilPeserta.BelumTerlatih, 0, 0.0, 18.3, "Normal"),
+            (ProfilPeserta.BelumTerlatih, 1, 18.4, 25.6, "Tambah istirahat, pantau cairan, kurangi durasi total"),
+            (ProfilPeserta.BelumTerlatih, 2, 25.7, 27.8, "Tambah istirahat, kurangi intensitas dan durasi"),
+            (ProfilPeserta.BelumTerlatih, 3, 27.9, 30.0, "Istirahat:kerja 1:1, batasi latihan intens"),
+            (ProfilPeserta.BelumTerlatih, 4, 30.1, null, "Batalkan atau hentikan latihan/kompetisi"),
+            (ProfilPeserta.Terlatih, 0, 0.0, 25.6, "Normal; pantau cairan, batasi perlengkapan pelindung"),
+            (ProfilPeserta.Terlatih, 1, 25.7, 27.8, "Normal; tambah istirahat (min. 3x/jam @4 menit)"),
+            (ProfilPeserta.Terlatih, 2, 27.9, 30.0, "Tambah istirahat (min. 4x @4 menit), durasi <2 jam"),
+            (ProfilPeserta.Terlatih, 3, 30.1, 32.2, "Maks. 1 jam, tanpa latihan kondisi, istirahat 20 menit"),
+            (ProfilPeserta.Terlatih, 4, 32.3, null, "Batalkan"),
+        ];
+        Assert.Equal(10, AmbangWbgtBawaan.Tabel.Count);
+        Assert.Equal(seed.Select(x => new AmbangWbgt(x.Item1, (LevelRisiko)x.Item2, x.Item3, x.Item4, x.Item5)), AmbangWbgtBawaan.Tabel);
+        _ = new MetodeWbgt(AmbangWbgtBawaan.Tabel); // valid, tidak melempar
+    }
+
+    [Fact]
+    public void TabelBawaan_SeedSqlYangSebenarnya_Cocok()
+    {
+        // Membaca database/seed.sql langsung agar tabel bawaan tidak menyimpang dari seed.
+        string? dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "database", "seed.sql"))) dir = Path.GetDirectoryName(dir);
+        if (dir is null) return; // dijalankan di luar pohon repo: lewati
+        string sql = File.ReadAllText(Path.Combine(dir, "database", "seed.sql"));
+        var cocok = System.Text.RegularExpressions.Regex.Matches(sql,
+            @"\('(terlatih|belum_terlatih)',\s*(\d),\s*([\d.]+),\s*([\d.]+|NULL),\s*'([^']*)'\)");
+        Assert.Equal(10, cocok.Count);
+        var dariSeed = cocok.Select(m => new AmbangWbgt(
+            SiagaPanas.Core.Model.KodeDb.DariDb<ProfilPeserta>(m.Groups[1].Value), (LevelRisiko)int.Parse(m.Groups[2].Value),
+            double.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture),
+            m.Groups[4].Value == "NULL" ? null : double.Parse(m.Groups[4].Value, System.Globalization.CultureInfo.InvariantCulture),
+            m.Groups[5].Value)).ToList();
+        Assert.Equal(dariSeed, AmbangWbgtBawaan.Tabel);
     }
 
     // --- validasi tabel ---
@@ -115,7 +173,7 @@ public class MetodeWbgtTests
     {
         var tabel = TabelDuaProfil(30, 27).ToList();
         int i = tabel.FindIndex(a => a.Profil == ProfilPeserta.Terlatih && a.Level == LevelRisiko.Waspada);
-        tabel[i] = tabel[i] with { MinC = tabel[i].MinC + 0.5 }; // celah antara Aman.MaxC dan Waspada.MinC
+        tabel[i] = tabel[i] with { MinC = tabel[i].MinC + 0.5 };
         Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
     }
 
@@ -124,7 +182,15 @@ public class MetodeWbgtTests
     {
         var tabel = TabelDuaProfil(30, 27).ToList();
         int i = tabel.FindIndex(a => a.Profil == ProfilPeserta.BelumTerlatih && a.Level == LevelRisiko.Waspada);
-        tabel[i] = tabel[i] with { MinC = tabel[i].MinC - 0.5 };
+        tabel[i] = tabel[i] with { MinC = tabel[i].MinC - 0.1 };
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
+    }
+
+    [Fact]
+    public void Tabel_BatasEksklusifGayaLama_Ditolak()
+    {
+        // MinC berikutnya = MaxC sebelumnya (tanpa +0,1) bukan lagi kontrak.
+        var tabel = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Waspada ? a with { MinC = a.MinC - 0.1 } : a).ToList();
         Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
     }
 
@@ -133,12 +199,14 @@ public class MetodeWbgtTests
     {
         var tabel = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Aman ? a with { MinC = 5 } : a).ToList();
         Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
+        var negatif = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Aman ? a with { MinC = -1 } : a).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(negatif));
     }
 
     [Fact]
     public void Tabel_BarisTerakhirBerbatasAtas_Ditolak()
     {
-        var tabel = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Bahaya ? a with { MaxC = 50 } : a).ToList();
+        var tabel = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.BahayaEkstrem ? a with { MaxC = 80 } : a).ToList();
         Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
     }
 
@@ -153,23 +221,61 @@ public class MetodeWbgtTests
     public void Tabel_Kosong_Ditolak() => Assert.Throws<ArgumentException>(() => new MetodeWbgt([]));
 
     [Fact]
+    public void Tabel_LevelHilangAtauGanda_Ditolak()
+    {
+        var kurang = TabelDuaProfil(30, 27).Where(a => !(a.Profil == ProfilPeserta.Terlatih && a.Level == LevelRisiko.Bahaya)).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(kurang));
+        var ganda = TabelDuaProfil(30, 27).ToList();
+        ganda.Add(ganda.First(a => a.Profil == ProfilPeserta.Terlatih && a.Level == LevelRisiko.Waspada));
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(ganda));
+    }
+
+    [Fact]
+    public void Tabel_LevelTidakUrutDenganMinC_Ditolak()
+    {
+        // Level 1 dan 2 bertukar rentang: tidak bersambung menurut urutan level.
+        var tabel = TabelDuaProfil(30, 27).Select(a => a.Profil == ProfilPeserta.Terlatih && a.Level == LevelRisiko.Waspada
+            ? a with { Level = LevelRisiko.SangatWaspada }
+            : a.Profil == ProfilPeserta.Terlatih && a.Level == LevelRisiko.SangatWaspada ? a with { Level = LevelRisiko.Waspada } : a).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
+    }
+
+    [Fact]
+    public void Tabel_NaNAtauInfinity_Ditolak()
+    {
+        var nan = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Waspada ? a with { MaxC = double.NaN } : a).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(nan));
+        var tak = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Aman ? a with { MinC = double.NegativeInfinity } : a).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(tak));
+    }
+
+    [Fact]
+    public void Tabel_MaxDiBawahMin_Ditolak()
+    {
+        var tabel = TabelDuaProfil(30, 27).Select(a => a.Level == LevelRisiko.Waspada ? a with { MaxC = a.MinC - 1 } : a).ToList();
+        Assert.Throws<ArgumentException>(() => new MetodeWbgt(tabel));
+    }
+
+    [Fact]
     public void Tabel_UrutanInputAcak_TetapValid()
     {
         var acak = TabelDuaProfil(30, 27).AsEnumerable().Reverse().ToList();
         var m = new MetodeWbgt(acak);
-        Assert.Equal(LevelRisiko.Bahaya, m.CariAmbang(ProfilPeserta.Terlatih, 100).Level);
+        Assert.Equal(LevelRisiko.BahayaEkstrem, m.CariAmbang(ProfilPeserta.Terlatih, 100).Level);
     }
 
-    /// <summary>Tabel uji 4 pita per profil: Aman [0,b), Waspada [b,b+3), SangatWaspada [b+3,b+6), Bahaya [b+6,∞).</summary>
+    /// <summary>Tabel uji 5 pita per profil, batas resolusi 0,1: Aman 0..b, lalu tiap pita +3, pita terakhir terbuka.</summary>
     private static List<AmbangWbgt> TabelDuaProfil(double terlatihBatas, double belumBatas)
     {
         var hasil = new List<AmbangWbgt>();
         foreach (var (profil, b) in new[] { (ProfilPeserta.Terlatih, terlatihBatas), (ProfilPeserta.BelumTerlatih, belumBatas) })
         {
+            double R(double x) => Math.Round(x, 1, MidpointRounding.AwayFromZero);
             hasil.Add(new(profil, LevelRisiko.Aman, 0, b, "a"));
-            hasil.Add(new(profil, LevelRisiko.Waspada, b, b + 3, "b"));
-            hasil.Add(new(profil, LevelRisiko.SangatWaspada, b + 3, b + 6, "c"));
-            hasil.Add(new(profil, LevelRisiko.Bahaya, b + 6, null, "d"));
+            hasil.Add(new(profil, LevelRisiko.Waspada, R(b + 0.1), b + 3, "b"));
+            hasil.Add(new(profil, LevelRisiko.SangatWaspada, R(b + 3.1), b + 6, "c"));
+            hasil.Add(new(profil, LevelRisiko.Bahaya, R(b + 6.1), b + 9, "d"));
+            hasil.Add(new(profil, LevelRisiko.BahayaEkstrem, R(b + 9.1), null, "e"));
         }
         return hasil;
     }

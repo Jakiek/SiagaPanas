@@ -23,9 +23,3 @@ public class GalatCuacaException : Exception
     public GalatCuacaException(string pesan) : base(pesan) { }
     public GalatCuacaException(string pesan, Exception inner) : base(pesan, inner) { }
 }
-
-internal static class WaktuWib
-{
-    /// <summary>Waktu lokal Asia/Jakarta (UTC+7, tanpa DST) tanpa bergantung pada database zona waktu OS.</summary>
-    public static DateTime Sekarang() => DateTime.SpecifyKind(DateTime.UtcNow.AddHours(7), DateTimeKind.Unspecified);
-}

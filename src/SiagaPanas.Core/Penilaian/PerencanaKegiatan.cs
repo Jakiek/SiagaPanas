@@ -2,9 +2,18 @@ using SiagaPanas.Core.Model;
 
 namespace SiagaPanas.Core.Penilaian;
 
-/// <summary>Hasil cek bentrok kegiatan dengan prakiraan cuaca.</summary>
+/// <summary>
+/// Hasil cek bentrok kegiatan dengan prakiraan cuaca.
+/// <para>
+/// <b>Data tidak lengkap bukan "Aman".</b> <c>DataLengkap</c> false jika ada jam kegiatan luar ruang tanpa pembacaan cuaca;
+/// <c>JamTanpaData</c> = jumlah jam (awal jam yang beririsan dengan [Mulai, Selesai)) tanpa pembacaan. Kegiatan dalam ruang tidak
+/// dinilai, jadi DataLengkap true dan JamTanpaData 0. UI wajib menampilkan peringatan ketika DataLengkap false;
+/// <c>Bentrok</c> false pada data tidak lengkap hanya berarti "tidak terbukti bentrok".
+/// </para>
+/// </summary>
 public record HasilCekKegiatan(bool Bentrok, LevelRisiko LevelTertinggi, JenisMetode Metode,
-    IReadOnlyList<PenilaianRisiko> JamBermasalah, IReadOnlyList<PenilaianRisiko> SemuaJam);
+    IReadOnlyList<PenilaianRisiko> JamBermasalah, IReadOnlyList<PenilaianRisiko> SemuaJam,
+    bool DataLengkap, int JamTanpaData);
 
 /// <summary>Cek bentrok kegiatan dan pencarian jam aman terdekat.</summary>
 public sealed class PerencanaKegiatan(PenilaiRisiko penilai)
@@ -20,6 +29,7 @@ public sealed class PerencanaKegiatan(PenilaiRisiko penilai)
     /// Bentrok jika kegiatan luar ruang punya minimal satu jam berlevel efektif ≥ Sangat Waspada.
     /// Pembacaan Waktu = awal jam, mencakup [Waktu, Waktu + 1 jam); jam dihitung jika beririsan dengan [Mulai, Selesai).
     /// Kegiatan dalam ruang tidak dinilai: tidak pernah bentrok dan SemuaJam kosong.
+    /// Jam tanpa pembacaan dilaporkan lewat <see cref="HasilCekKegiatan.DataLengkap"/> dan <see cref="HasilCekKegiatan.JamTanpaData"/>.
     /// </summary>
     public HasilCekKegiatan CekBentrok(Kegiatan kegiatan, Lokasi lokasi, IReadOnlyList<PembacaanCuaca> perJam)
     {
@@ -29,14 +39,20 @@ public sealed class PerencanaKegiatan(PenilaiRisiko penilai)
         var metode = _penilai.MetodeUntuk(kegiatan).Jenis;
 
         if (!kegiatan.LuarRuang)
-            return new HasilCekKegiatan(false, LevelRisiko.Aman, metode, [], []);
+            return new HasilCekKegiatan(false, LevelRisiko.Aman, metode, [], [], true, 0);
 
-        var semua = _penilai.NilaiSemua(
-            perJam.Where(p => p.Waktu < kegiatan.Selesai && p.Waktu + SatuJam > kegiatan.Mulai).OrderBy(p => p.Waktu),
-            lokasi, kegiatan);
+        var dalamRentang = perJam.Where(p => p.Waktu < kegiatan.Selesai && p.Waktu + SatuJam > kegiatan.Mulai)
+            .OrderBy(p => p.Waktu).ToList();
+        var semua = _penilai.NilaiSemua(dalamRentang, lokasi, kegiatan);
         var bermasalah = semua.Where(x => x.LevelEfektif >= LevelRisiko.SangatWaspada).ToList();
         var tertinggi = semua.Count == 0 ? LevelRisiko.Aman : semua.Max(x => x.LevelEfektif);
-        return new HasilCekKegiatan(bermasalah.Count > 0, tertinggi, metode, bermasalah, semua);
+
+        // Jam yang diharapkan = awal-awal jam yang beririsan dengan [Mulai, Selesai); bandingkan dengan pembacaan yang ada.
+        var ada = dalamRentang.Select(p => p.Waktu).ToHashSet();
+        int tanpaData = 0;
+        for (var jam = kegiatan.Mulai.Date.AddHours(kegiatan.Mulai.Hour); jam < kegiatan.Selesai; jam = jam.AddHours(1))
+            if (!ada.Contains(jam)) tanpaData++;
+        return new HasilCekKegiatan(bermasalah.Count > 0, tertinggi, metode, bermasalah, semua, tanpaData == 0, tanpaData);
     }
 
     /// <summary>
@@ -50,6 +66,7 @@ public sealed class PerencanaKegiatan(PenilaiRisiko penilai)
         ArgumentNullException.ThrowIfNull(kegiatan);
         ArgumentNullException.ThrowIfNull(lokasi);
         ArgumentNullException.ThrowIfNull(perJam);
+        WaktuWib.PastikanLokal(mulaiCari, nameof(mulaiCari));
         int durasi = kegiatan.DurasiJam;
         if (durasi < 1) return null;
 

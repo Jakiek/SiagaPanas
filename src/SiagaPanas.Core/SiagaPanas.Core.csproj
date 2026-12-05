@@ -5,5 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SiagaPanas.Tests" />
+    <InternalsVisibleTo Include="SiagaPanas.Data" />
   </ItemGroup>
 </Project>

@@ -16,9 +16,13 @@ public interface IRepositori<T> where T : class
 
 public interface IRepositoriPengguna : IRepositori<Pengguna>
 {
+    // SimpanAsync (warisan): Id == 0 = INSERT dengan hash tersimpan di objek (Pengguna.AmbilHashUntukPenyimpanan),
+    // jadi jalur pembuatan akun adalah Pengguna.Baru(...) lalu SimpanAsync. Id != 0 = UPDATE username/nama/peran/aktif
+    // TANPA mengubah password_hash; ubah password lewat SimpanDenganPasswordAsync.
+
     Task<Pengguna?> CariUsernameAsync(string username, CancellationToken ct = default);
 
-    /// <summary>Menyimpan pengguna sekaligus mengatur password baru (di-hash dengan PasswordHasher). Mengembalikan Id.</summary>
+    /// <summary>Menyimpan pengguna sekaligus mengatur password baru (di-hash dengan PasswordHasher); dipakai untuk ubah/reset password. Mengembalikan Id.</summary>
     Task<int> SimpanDenganPasswordAsync(Pengguna pengguna, string passwordBaru, CancellationToken ct = default);
 }
 
@@ -46,7 +50,8 @@ public interface IRepositoriReferensi
 
 public interface IRepositoriChecklist
 {
-    Task<IReadOnlyList<ItemChecklist>> HarianAsync(int lokasiId, DateOnly tanggal, CancellationToken ct = default);
+    /// <summary>Checklist aksi untuk lokasi pada tanggal tertentu; <paramref name="level"/> memilih aksi katalog (fungsi DB butuh level).</summary>
+    Task<IReadOnlyList<ItemChecklist>> HarianAsync(int lokasiId, DateOnly tanggal, LevelRisiko level, CancellationToken ct = default);
     Task CentangAsync(int lokasiId, DateOnly tanggal, int aksiId, bool selesai, int penggunaId, CancellationToken ct = default);
 }
 
