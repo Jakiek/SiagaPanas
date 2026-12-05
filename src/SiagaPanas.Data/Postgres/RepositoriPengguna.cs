@@ -12,23 +12,13 @@ internal sealed class RepositoriPengguna(PemanggilFungsi db) : RepositoriBasis<P
     protected override int AmbilId(Pengguna e) => e.Id;
     protected override void TetapkanId(Pengguna e, int id) => e.Id = id;
 
-    // Daftar dan ambil-per-id memakai st_select_pengguna (tanpa hash), lalu hash diambil per username
-    // lewat st_select_pengguna_by_username supaya objek Pengguna bisa memverifikasi password (mis. ubah password).
-    public override async Task<IReadOnlyList<Pengguna>> SemuaAsync(CancellationToken ct = default)
-    {
-        await using var s = await BukaKoneksiAsync(false, ct);
-        var hasil = new List<Pengguna>();
-        foreach (string username in await DaftarUsernameAsync(s, null, ct))
-            if (await PerUsernameAsync(s, username, ct) is { } p) hasil.Add(p);
-        return hasil;
-    }
+    // Objek Pengguna memuat hash password (hanya di memori, sesuai model) supaya bisa memverifikasi password
+    // (mis. ubah password). Daftar dimuat dengan SATU kueri (st_select_pengguna_lengkap), bukan satu per username.
+    public override async Task<IReadOnlyList<Pengguna>> SemuaAsync(CancellationToken ct = default) =>
+        await JalankanFungsiAsync("st_select_pengguna_lengkap", _ => { }, PetaLengkap, ct);
 
-    public override async Task<Pengguna?> AmbilAsync(int id, CancellationToken ct = default)
-    {
-        await using var s = await BukaKoneksiAsync(false, ct);
-        var nama = await DaftarUsernameAsync(s, id, ct);
-        return nama.Count == 0 ? null : await PerUsernameAsync(s, nama[0], ct);
-    }
+    public override async Task<Pengguna?> AmbilAsync(int id, CancellationToken ct = default) =>
+        (await SemuaAsync(ct)).FirstOrDefault(p => p.Id == id); // jumlah akun kecil; satu kueri yang konsisten
 
     public async Task<Pengguna?> CariUsernameAsync(string username, CancellationToken ct = default)
     {
@@ -48,6 +38,13 @@ internal sealed class RepositoriPengguna(PemanggilFungsi db) : RepositoriBasis<P
     protected override Task<int> UpdateInternalAsync(Pengguna e, CancellationToken ct) =>
         SkalarAsync<int>("st_update_pengguna", p => TulisUbah(p, e), ct);
 
+    /// <summary>
+    /// Menyimpan pengguna dan mengganti hash password di database dalam satu transaksi. Objek <paramref name="pengguna"/>
+    /// yang dipegang pemanggil TIDAK diperbarui (hash di dalamnya tetap yang lama; hanya <c>Id</c> diisi untuk pengguna baru).
+    /// Pemanggil harus memuat ulang (<c>AmbilAsync</c> atau <c>CariUsernameAsync</c>) sebelum memanggil
+    /// <c>VerifikasiPassword</c> atau menyimpan lagi lewat <c>SimpanAsync</c> dengan objek lama, karena objek lama
+    /// masih membawa hash lama.
+    /// </summary>
     public async Task<int> SimpanDenganPasswordAsync(Pengguna pengguna, string passwordBaru, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(pengguna);
@@ -83,14 +80,14 @@ internal sealed class RepositoriPengguna(PemanggilFungsi db) : RepositoriBasis<P
         .Teks("p_peran", KodeDb.KeDb(e.Peran))
         .Bool("p_aktif", e.Aktif);
 
-    private static Task<List<string>> DaftarUsernameAsync(SesiDb s, int? id, CancellationToken ct) =>
-        s.JalankanFungsiAsync("st_select_pengguna", p => p.Int("p_id", id), r => r.Teks("username"), ct);
+    private static Pengguna PetaLengkap(NpgsqlDataReader r) =>
+        Pengguna.Buat(r.Int("id"), r.Teks("username"), r.Teks("nama"), KodeDb.DariDb<Peran>(r.Teks("peran")),
+            r.Teks("password_hash"), r.Bool("aktif"));
 
     private static async Task<Pengguna?> PerUsernameAsync(SesiDb s, string username, CancellationToken ct)
     {
         var hasil = await s.JalankanFungsiAsync("st_select_pengguna_by_username", p => p.Teks("p_username", username),
-            r => Pengguna.Buat(r.Int("id"), r.Teks("username"), r.Teks("nama"), KodeDb.DariDb<Peran>(r.Teks("peran")),
-                r.Teks("password_hash"), r.Bool("aktif")), ct);
+            PetaLengkap, ct, "Pengguna");
         return hasil.Count == 0 ? null : hasil[0];
     }
 }

@@ -15,7 +15,7 @@ internal sealed class RepositoriLokasi(PemanggilFungsi db) : RepositoriBasis<Lok
     public override async Task<IReadOnlyList<Lokasi>> SemuaAsync(CancellationToken ct = default)
     {
         await using var s = await BukaKoneksiAsync(false, ct);
-        var baris = await s.JalankanFungsiAsync("st_select_lokasi", p => p.Int("p_id", null), PetaBaris, ct);
+        var baris = await s.JalankanFungsiAsync("st_select_lokasi", p => p.Int("p_id", null), PetaBaris, ct, NamaEntitas);
         var rentan = await MuatRentanAsync(s, null, ct);
         return baris.Select(b => Rakit(b, rentan)).ToList();
     }
@@ -23,7 +23,7 @@ internal sealed class RepositoriLokasi(PemanggilFungsi db) : RepositoriBasis<Lok
     public override async Task<Lokasi?> AmbilAsync(int id, CancellationToken ct = default)
     {
         await using var s = await BukaKoneksiAsync(false, ct);
-        var baris = await s.JalankanFungsiAsync("st_select_lokasi", p => p.Int("p_id", id), PetaBaris, ct);
+        var baris = await s.JalankanFungsiAsync("st_select_lokasi", p => p.Int("p_id", id), PetaBaris, ct, NamaEntitas);
         if (baris.Count == 0) return null;
         var rentan = await MuatRentanAsync(s, id, ct);
         return Rakit(baris[0], rentan);
@@ -75,12 +75,20 @@ internal sealed class RepositoriLokasi(PemanggilFungsi db) : RepositoriBasis<Lok
 
     private static Task<List<(int LokasiId, KelompokRentan Kelompok)>> MuatRentanAsync(SesiDb s, int? lokasiId, CancellationToken ct) =>
         s.JalankanFungsiAsync("st_select_kelompok_rentan", p => p.Int("p_lokasi_id", lokasiId),
-            r => (r.Int("lokasi_id"), new KelompokRentan(KodeDb.DariDb<KategoriRentan>(r.Teks("kategori")), r.Int("jumlah"))), ct);
+            r => (r.Int("lokasi_id"), new KelompokRentan(KodeDb.DariDb<KategoriRentan>(r.Teks("kategori")), r.Int("jumlah"))), ct,
+            "Kelompok rentan");
 
     private static Lokasi Rakit(BarisLokasi b, List<(int LokasiId, KelompokRentan Kelompok)> rentan)
     {
-        var lokasi = Lokasi.Buat(b.Jenis, b.Id, b.Nama, new Koordinat(b.Lat, b.Lon), b.Alamat);
-        lokasi.AturKelompokRentan(rentan.Where(x => x.LokasiId == b.Id).Select(x => x.Kelompok));
-        return lokasi;
+        try
+        {
+            var lokasi = Lokasi.Buat(b.Jenis, b.Id, b.Nama, new Koordinat(b.Lat, b.Lon), b.Alamat);
+            lokasi.AturKelompokRentan(rentan.Where(x => x.LokasiId == b.Id).Select(x => x.Kelompok));
+            return lokasi;
+        }
+        catch (ArgumentException e)
+        {
+            throw new GalatDataException($"Data Lokasi id {b.Id} di database tidak valid: {e.Message}", e);
+        }
     }
 }

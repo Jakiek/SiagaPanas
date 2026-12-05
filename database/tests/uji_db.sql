@@ -45,7 +45,7 @@ BEGIN
 
     -- index wajib
     FOR r IN SELECT unnest(ARRAY['ix_pembacaan_cuaca_lokasi_waktu','ix_penilaian_risiko_lokasi_waktu',
-                                 'ix_insiden_lokasi_waktu','ix_kegiatan_lokasi_mulai']) AS nama LOOP
+                                 'ix_insiden_lokasi_waktu','ix_kegiatan_lokasi_mulai','ux_penilaian_risiko']) AS nama LOOP
         ASSERT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = r.nama),
                format('index %s tidak ada', r.nama);
     END LOOP;
@@ -143,6 +143,10 @@ BEGIN
     PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('budi-s','h','n','admin')$q$, '23514', 'username tanda hubung');
     PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (E'budi\n','h','n','admin')$q$, '23514', 'username baris baru di akhir');
     INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('abc','h','n','admin'), ('a2345678901234567890123456789a','h','n','admin'), ('a.b_c9','h','n','admin');
+    -- pengguna.nama 1-80 (sama dengan Pengguna.Nama di Core)
+    PERFORM pg_temp.harap_galat($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('uji_nama0','h','   ','admin')$q$, '23514', 'nama pengguna kosong');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('uji_nama81','h',%L,'admin')$q$, repeat('x', 81)), '23514', 'nama pengguna 81 karakter');
+    INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('uji_nama80','h',repeat('x', 80),'admin');   -- batas persis diterima
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','kantor',0,0)$q$, '23514', 'jenis lokasi buruk');
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','sekolah',90.0001,0)$q$, '23514', 'lat > 90');
     PERFORM pg_temp.harap_galat($q$INSERT INTO lokasi(nama,jenis,lat,lon) VALUES ('A','sekolah',-91,0)$q$, '23514', 'lat < -90');
@@ -161,6 +165,14 @@ BEGIN
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,intensitas) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 10:00','sedang')$q$, l), '23514', 'selesai = mulai');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,intensitas) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 09:00','sedang')$q$, l), '23514', 'selesai < mulai');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,intensitas) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 11:00','ekstrem')$q$, l), '23514', 'intensitas buruk');
+    -- kegiatan.nama 1-100 (sama dengan Kegiatan.Nama di Core)
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai) VALUES (%s,'   ','2030-01-01 10:00','2030-01-01 11:00')$q$, l), '23514', 'nama kegiatan kosong');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai) VALUES (%s,%L,'2030-01-01 10:00','2030-01-01 11:00')$q$, l, repeat('x', 101)), '23514', 'nama kegiatan 101 karakter');
+    INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai) VALUES (l, repeat('x', 100), '2030-01-01 10:00', '2030-01-01 11:00');   -- batas persis diterima
+    -- durasi paling lama 12 jam (sama dengan Kegiatan.DurasiMaksimalJam)
+    INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai) VALUES (l, 'Tepat 12 jam', '2030-01-01 00:00', '2030-01-01 12:00');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai) VALUES (%s,'K','2030-01-01 00:00','2030-01-01 12:00:01')$q$, l), '23514', 'durasi 12 jam lebih 1 detik');
+    PERFORM pg_temp.harap_galat(format($q$SELECT st_update_kegiatan(%s,%s,'x','2030-06-01 00:00','2030-06-02 00:00','sedang',true,NULL,NULL,0,'terjadwal')$q$, pg_temp.id('kegiatan'), l), '23514', 'update kegiatan durasi 24 jam');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,jenis_olahraga,profil_peserta) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 11:00','renang','terlatih')$q$, l), '23514', 'jenis olahraga buruk');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,jenis_olahraga,profil_peserta) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 11:00','lari','pemula')$q$, l), '23514', 'profil buruk');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO kegiatan(lokasi_id,nama,mulai,selesai,jenis_olahraga) VALUES (%s,'K','2030-01-01 10:00','2030-01-01 11:00','lari')$q$, l), '23514', 'olahraga tanpa profil');
@@ -172,6 +184,19 @@ BEGIN
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-01-01 10:00',30,-0.1)$q$, l), '23514', 'kelembapan < 0');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,indeks_uv) VALUES (%s,'2030-01-01 10:00',30,50,-1)$q$, l), '23514', 'uv negatif');
     INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (l,'2030-02-01 00:00',30,0), (l,'2030-02-01 01:00',30,100);   -- batas diterima
+    -- suhu_c -50..70 (sama dengan PembacaanCuaca di Core)
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-02-02 10:00',70.1,50)$q$, l), '23514', 'suhu > 70');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-02-02 10:00',-50.1,50)$q$, l), '23514', 'suhu < -50');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-02-02 10:00',9999,50)$q$, l), '23514', 'suhu 9999');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-02-02 10:00','NaN',50)$q$, l), '23514', 'suhu NaN');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (%s,'2030-02-02 10:00','Infinity',50)$q$, l), '23514', 'suhu Infinity');
+    INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan) VALUES (l,'2030-02-03 00:00',70,50), (l,'2030-02-03 01:00',-50,50);   -- batas diterima
+    -- suhu_semu_c dan indeks_uv opsional tetapi harus hingga
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,suhu_semu_c) VALUES (%s,'2030-02-02 10:00',30,50,'NaN')$q$, l), '23514', 'suhu semu NaN');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,suhu_semu_c) VALUES (%s,'2030-02-02 10:00',30,50,'-Infinity')$q$, l), '23514', 'suhu semu -Infinity');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,indeks_uv) VALUES (%s,'2030-02-02 10:00',30,50,'Infinity')$q$, l), '23514', 'uv Infinity');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,indeks_uv) VALUES (%s,'2030-02-02 10:00',30,50,'NaN')$q$, l), '23514', 'uv NaN');
+    INSERT INTO pembacaan_cuaca(lokasi_id,waktu,suhu_c,kelembapan,suhu_semu_c,indeks_uv) VALUES (l,'2030-02-03 02:00',30,50,45.5,0);   -- hingga diterima
 
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO penilaian_risiko(lokasi_id,waktu,metode,nilai_c,level_dasar,level_efektif) VALUES (%s,'2030-01-01 10:00','heat_index',30,5,5)$q$, l), '23514', 'level 5');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO penilaian_risiko(lokasi_id,waktu,metode,nilai_c,level_dasar,level_efektif) VALUES (%s,'2030-01-01 10:00','heat_index',30,-1,0)$q$, l), '23514', 'level -1');
@@ -181,6 +206,10 @@ BEGIN
 
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO insiden(lokasi_id,waktu,kategori,jumlah_orang) VALUES (%s,'2030-01-01 10:00','pingsan',0)$q$, l), '23514', 'jumlah_orang 0');
     PERFORM pg_temp.harap_galat(format($q$INSERT INTO insiden(lokasi_id,waktu,kategori,jumlah_orang) VALUES (%s,'2030-01-01 10:00','keracunan',1)$q$, l), '23514', 'kategori insiden buruk');
+    -- insiden.tindakan paling banyak 500 karakter (sama dengan Insiden.TindakanMaksimal)
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO insiden(lokasi_id,waktu,kategori,jumlah_orang,tindakan) VALUES (%s,'2030-01-01 10:00','pingsan',1,%L)$q$, l, repeat('x', 501)), '23514', 'tindakan 501 karakter');
+    PERFORM pg_temp.harap_galat(format($q$SELECT st_insert_insiden(%s,'2030-01-01 10:00','pingsan',1,%L)$q$, l, repeat('x', 501)), '23514', 'tindakan 501 lewat fungsi');
+    INSERT INTO insiden(lokasi_id,waktu,kategori,jumlah_orang,tindakan) VALUES (l,'2030-01-02 10:00','pingsan',1,repeat('x', 500)), (l,'2030-01-02 11:00','pingsan',1,NULL);   -- batas diterima
     PERFORM pg_temp.harap_galat($q$INSERT INTO insiden(lokasi_id,waktu,kategori,jumlah_orang) VALUES (999999999,'2030-01-01 10:00','pingsan',1)$q$, '23503', 'FK lokasi insiden');
 
     PERFORM pg_temp.harap_galat($q$INSERT INTO ambang_risiko(level,nama,warna_hex) VALUES (5,'X','#000000')$q$, '23514', 'ambang level 5');
@@ -247,10 +276,13 @@ BEGIN
     ASSERT (SELECT dicentang_oleh FROM checklist_aksi WHERE lokasi_id = l) IS NULL, 'checklist.dicentang_oleh harus NULL';
     ASSERT (SELECT selesai FROM checklist_aksi WHERE lokasi_id = l), 'checklist tetap ada dan selesai';
 
-    -- hapus kegiatan: penilaian tetap ada dengan kegiatan_id NULL
+    -- hapus kegiatan: penilaian kegiatan itu ikut terhapus (CASCADE; bukan SET NULL, supaya tidak berubah
+    -- menjadi penilaian umum dan bentrok dengan ux_penilaian_risiko), penilaian umum lokasi tetap ada
+    INSERT INTO penilaian_risiko(lokasi_id,kegiatan_id,waktu,metode,nilai_c,level_dasar,level_efektif)
+        VALUES (l, NULL, '2030-05-01 09:00', 'heat_index', 33, 2, 3);
     ASSERT st_delete_kegiatan(k) = 1, 'hapus kegiatan';
-    ASSERT (SELECT count(*) FROM penilaian_risiko WHERE lokasi_id = l) = 1, 'penilaian harus tetap ada';
-    ASSERT (SELECT kegiatan_id FROM penilaian_risiko WHERE lokasi_id = l) IS NULL, 'penilaian.kegiatan_id harus NULL';
+    ASSERT (SELECT count(*) FROM penilaian_risiko WHERE lokasi_id = l) = 1, 'hanya penilaian umum yang tersisa';
+    ASSERT (SELECT kegiatan_id FROM penilaian_risiko WHERE lokasi_id = l) IS NULL, 'penilaian umum tetap ada';
 
     -- hapus lokasi: semua anak hilang
     k := st_insert_kegiatan(l, 'K cascade 2', '2030-05-02 09:00', '2030-05-02 10:00', 'ringan', false);
@@ -284,6 +316,10 @@ BEGIN
     SELECT * INTO r FROM st_select_pengguna_by_username('uji_crud');
     ASSERT r.password_hash = 'hash-1' AND r.peran = 'admin' AND r.aktif, 'by_username menyertakan hash';
     ASSERT NOT EXISTS (SELECT 1 FROM st_select_pengguna_by_username('tidak_ada')), 'username tak dikenal -> 0 baris';
+    -- st_select_pengguna_lengkap: semua pengguna beserta hash, urut id, satu kueri
+    ASSERT (SELECT count(*) FROM st_select_pengguna_lengkap()) = (SELECT count(*) FROM pengguna), 'lengkap: semua pengguna';
+    ASSERT (SELECT password_hash FROM st_select_pengguna_lengkap() WHERE id = u) = 'hash-1', 'lengkap menyertakan hash';
+    ASSERT (SELECT array_agg(id ORDER BY id) FROM st_select_pengguna_lengkap()) = (SELECT array_agg(id ORDER BY id) FROM pengguna), 'lengkap: urutan id';
     ASSERT st_update_pengguna(u, 'uji_crud2', 'Nama Baru', 'petugas', false) = 1, 'update pengguna';
     SELECT * INTO r FROM st_select_pengguna(u);
     ASSERT r.username = 'uji_crud2' AND r.nama = 'Nama Baru' AND r.peran = 'petugas' AND NOT r.aktif, 'nilai setelah update pengguna';
@@ -440,6 +476,25 @@ BEGIN
                                 '23514', 'efektif < dasar lewat fungsi');
     PERFORM pg_temp.harap_galat(format($q$SELECT st_simpan_penilaian(%s, NULL, ARRAY['2032-02-01 10:00']::timestamp[], ARRAY['wbgt'], ARRAY[1.0,2.0], ARRAY[1]::smallint[], ARRAY[1]::smallint[])$q$, l),
                                 '22023', 'panjang array beda');
+    -- ux_penilaian_risiko: duplikat langsung ditolak, termasuk dua penilaian umum (kegiatan_id NULL)
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO penilaian_risiko(lokasi_id,kegiatan_id,waktu,metode,nilai_c,level_dasar,level_efektif) VALUES (%s,NULL,'2032-01-01 10:00','heat_index',1,0,0)$q$, l),
+                                '23505', 'penilaian umum ganda');
+    PERFORM pg_temp.harap_galat(format($q$INSERT INTO penilaian_risiko(lokasi_id,kegiatan_id,waktu,metode,nilai_c,level_dasar,level_efektif) VALUES (%s,%s,'2032-01-01 11:00','wbgt',1,0,0)$q$, l, k),
+                                '23505', 'penilaian kegiatan ganda');
+    -- metode berbeda pada waktu yang sama boleh
+    INSERT INTO penilaian_risiko(lokasi_id,kegiatan_id,waktu,metode,nilai_c,level_dasar,level_efektif) VALUES (l, NULL, '2032-01-01 10:00', 'wbgt', 1, 0, 0);
+    -- ganda di dalam satu batch: yang TERAKHIR menang, hasil 1 baris
+    ASSERT st_simpan_penilaian(l, NULL, ARRAY['2032-03-01 10:00','2032-03-01 10:00','2032-03-01 09:00']::timestamp[], ARRAY['heat_index','heat_index','heat_index'],
+                               ARRAY[30.0, 31.0, 20.0], ARRAY[1, 1, 0]::smallint[], ARRAY[1, 2, 0]::smallint[]) = 2, 'batch dengan duplikat -> 2 baris';
+    ASSERT (SELECT nilai_c FROM st_select_penilaian(l, '2032-03-01 10:00', '2032-03-01 11:00')) = 31.0, 'duplikat dalam batch: yang terakhir menang (nilai)';
+    ASSERT (SELECT level_efektif FROM st_select_penilaian(l, '2032-03-01 10:00', '2032-03-01 11:00')) = 2, 'duplikat dalam batch: yang terakhir menang (level)';
+    -- ulang: ON CONFLICT memperbarui, jumlah baris tetap
+    ASSERT st_simpan_penilaian(l, NULL, ARRAY['2032-03-01 10:00']::timestamp[], ARRAY['heat_index'], ARRAY[44.0], ARRAY[3]::smallint[], ARRAY[3]::smallint[]) = 1, 'upsert ulang';
+    ASSERT (SELECT count(*) FROM st_select_penilaian(l, '2032-03-01 00:00', '2032-03-02 00:00')) = 2, 'upsert ulang tidak menggandakan';
+    ASSERT (SELECT nilai_c FROM st_select_penilaian(l, '2032-03-01 10:00', '2032-03-01 11:00')) = 44.0, 'upsert ulang memperbarui nilai';
+    -- penilaian kegiatan pada (waktu, metode) yang sama dengan penilaian umum tidak menimpanya
+    ASSERT st_simpan_penilaian(l, k, ARRAY['2032-03-01 10:00']::timestamp[], ARRAY['heat_index'], ARRAY[10.0], ARRAY[0]::smallint[], ARRAY[0]::smallint[]) = 1, 'penilaian kegiatan 2';
+    ASSERT (SELECT nilai_c FROM st_select_penilaian(l, '2032-03-01 10:00', '2032-03-01 11:00')) = 44.0, 'penilaian umum tidak tertimpa';
     RAISE NOTICE 'uji 9 (penilaian): lulus';
 END
 $$;

@@ -10,7 +10,7 @@ internal sealed class RepositoriChecklist(PemanggilFungsi db) : IRepositoriCheck
         await db.JalankanFungsiAsync("st_select_checklist_harian", p => p
                 .Int("p_lokasi_id", lokasiId).Tanggal("p_tanggal", tanggal).Smallint("p_level", KodeDb.KeAngka(level)),
             r => new ItemChecklist(lokasiId, tanggal, r.Int("aksi_id"), r.Teks("teks"), r.Bool("selesai"),
-                r.TeksN("dicentang_oleh"), r.WaktuN("waktu_centang")), ct);
+                r.TeksN("dicentang_oleh"), r.WaktuN("waktu_centang")), ct, "Item checklist");
 
     public async Task CentangAsync(int lokasiId, DateOnly tanggal, int aksiId, bool selesai, int penggunaId, CancellationToken ct = default) =>
         await db.SkalarAsync<int>("st_centang_aksi", p => p

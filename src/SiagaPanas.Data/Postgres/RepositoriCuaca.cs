@@ -1,4 +1,5 @@
 using SiagaPanas.Core.Kontrak;
+using SiagaPanas.Core.Layanan;
 using SiagaPanas.Core.Model;
 
 namespace SiagaPanas.Data.Postgres;
@@ -19,19 +20,48 @@ internal sealed class RepositoriCuaca(PemanggilFungsi db) : IRepositoriCuaca
             .ArrDbl("p_uv", daftar.Select(x => x.IndeksUv).ToArray()), ct);
     }
 
-    public async Task<IReadOnlyList<PembacaanCuaca>> TerakhirAsync(int lokasiId, DateTime dari, DateTime sampai, CancellationToken ct = default) =>
-        await db.JalankanFungsiAsync("st_select_pembacaan_cuaca", p => p
+    /// <summary>
+    /// Pembacaan dalam [dari, sampai). Baris yang tidak memenuhi aturan model (suhu/kelembapan di luar jangkauan, nilai
+    /// opsional NaN/Infinity) dilewati dan dicatat di log, supaya satu baris rusak tidak menggagalkan seluruh daftar.
+    /// </summary>
+    public async Task<IReadOnlyList<PembacaanCuaca>> TerakhirAsync(int lokasiId, DateTime dari, DateTime sampai, CancellationToken ct = default)
+    {
+        var baris = await db.JalankanFungsiAsync("st_select_pembacaan_cuaca", p => p
                 .Int("p_lokasi_id", lokasiId).Waktu("p_dari", dari).Waktu("p_sampai", sampai),
-            r => new PembacaanCuaca(r.Waktu("waktu"), r.Dbl("suhu_c"), r.Dbl("kelembapan"), r.DblN("suhu_semu_c"), r.DblN("indeks_uv")), ct);
+            r => PetaAtauLewati(lokasiId, r.Waktu("waktu"), r.Dbl("suhu_c"), r.Dbl("kelembapan"), r.DblN("suhu_semu_c"), r.DblN("indeks_uv")),
+            ct, "Pembacaan cuaca");
+        return baris.OfType<PembacaanCuaca>().ToList();
+    }
+
+    /// <summary>Null (dan dicatat ke log) jika nilai mentah tidak boleh membentuk <see cref="PembacaanCuaca"/>.</summary>
+    internal static PembacaanCuaca? PetaAtauLewati(int lokasiId, DateTime waktu, double suhuC, double rh, double? suhuSemuC, double? indeksUv)
+    {
+        string? alasan = null;
+        if (!PembacaanCuaca.SuhuDanKelembapanValid(suhuC, rh)) alasan = "suhu atau kelembapan di luar jangkauan";
+        else if (suhuSemuC is { } s && !double.IsFinite(s)) alasan = "suhu semu bukan angka hingga";
+        else if (indeksUv is { } u && !double.IsFinite(u)) alasan = "indeks UV bukan angka hingga";
+        if (alasan is null)
+        {
+            try
+            {
+                return new PembacaanCuaca(waktu, suhuC, rh, suhuSemuC, indeksUv);
+            }
+            catch (ArgumentException e)
+            {
+                alasan = e.Message;
+            }
+        }
+        PencatatGalat.Catat($"Pembacaan cuaca di database dilewati (lokasi {lokasiId}, waktu {waktu:yyyy-MM-dd HH:mm}): {alasan}. " +
+                            $"suhu={suhuC}, kelembapan={rh}, suhu_semu={suhuSemuC}, uv={indeksUv}");
+        return null;
+    }
 
     public async Task SimpanPenilaianAsync(int lokasiId, int? kegiatanId, IEnumerable<PenilaianRisiko> penilaian, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(penilaian);
-        // Satu baris per (waktu, metode): jika ada ganda, yang terakhir menang (SQL tidak punya UNIQUE untuk itu).
-        var daftar = penilaian
-            .GroupBy(x => (x.Waktu, x.Metode))
-            .Select(g => g.Last())
-            .ToList();
+        // Pasangan (waktu, metode) ganda dalam satu panggilan: yang terakhir menang; diselesaikan atomik di SQL
+        // (DISTINCT ON + ON CONFLICT pada ux_penilaian_risiko), jadi tidak ada langkah baca-lalu-tulis di sini.
+        var daftar = penilaian.ToList();
         if (daftar.Count == 0) return;
         await db.SkalarAsync<int>("st_simpan_penilaian", p => p
             .Int("p_lokasi_id", lokasiId)

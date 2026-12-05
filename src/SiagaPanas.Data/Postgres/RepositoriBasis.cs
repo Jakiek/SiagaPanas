@@ -61,7 +61,7 @@ internal abstract class RepositoriBasis<T>(PemanggilFungsi db) : IRepositori<T> 
 
     protected Task<List<TR>> JalankanFungsiAsync<TR>(string namaFungsi, Action<NpgsqlParameterCollection> isi,
         Func<NpgsqlDataReader, TR> peta, CancellationToken ct = default) =>
-        _db.JalankanFungsiAsync(namaFungsi, isi, peta, ct);
+        _db.JalankanFungsiAsync(namaFungsi, isi, peta, ct, NamaEntitas);
 
     protected Task<TR> SkalarAsync<TR>(string namaFungsi, Action<NpgsqlParameterCollection> isi, CancellationToken ct = default) =>
         _db.SkalarAsync<TR>(namaFungsi, isi, ct);

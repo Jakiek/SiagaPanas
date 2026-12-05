@@ -22,7 +22,7 @@ internal sealed class RepositoriLaporan(PemanggilFungsi db) : IRepositoriLaporan
                     [LevelRisiko.Bahaya] = r.Int("hari_bahaya"),
                     [LevelRisiko.BahayaEkstrem] = r.Int("hari_ekstrem"),
                 },
-                r.Int("jumlah_insiden"), r.Int("orang_terdampak"), r.Int("kegiatan_dipindah"), r.Int("kegiatan_dibatalkan")), ct);
+                r.Int("jumlah_insiden"), r.Int("orang_terdampak"), r.Int("kegiatan_dipindah"), r.Int("kegiatan_dibatalkan")), ct, "Ringkasan bulanan");
         return baris.Count == 1 ? baris[0] : throw new GalatDataException("Fungsi ringkasan bulanan tidak mengembalikan satu baris.");
     }
 }

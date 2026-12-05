@@ -10,8 +10,32 @@ namespace SiagaPanas.Data.Postgres;
 /// </summary>
 internal sealed partial class SesiDb : IAsyncDisposable
 {
-    [GeneratedRegex("^[a-z_]+$")] private static partial Regex NamaFungsiAman();
-    [GeneratedRegex("^p_[a-z_]+$")] private static partial Regex NamaParameterAman();
+    // \z (bukan $): '$' juga cocok sebelum baris baru di akhir, sehingga "st_x\n" lolos.
+    [GeneratedRegex(@"^[a-z_]+\z")] private static partial Regex NamaFungsiAman();
+    [GeneratedRegex(@"^p_[a-z_]+\z")] private static partial Regex NamaParameterAman();
+
+    /// <summary>Daftar putih nama persis fungsi SQL yang dipanggil lapisan Data. Tambahkan di sini bila repositori memakai fungsi baru.</summary>
+    private static readonly HashSet<string> FungsiDiizinkan = new(StringComparer.Ordinal)
+    {
+        "fn_ringkasan_bulanan",
+        "st_centang_aksi",
+        "st_delete_insiden", "st_delete_kegiatan", "st_delete_lokasi", "st_delete_pengguna",
+        "st_insert_insiden", "st_insert_kegiatan", "st_insert_lokasi", "st_insert_pengguna",
+        "st_select_aksi_rekomendasi", "st_select_ambang_wbgt", "st_select_checklist_harian", "st_select_insiden",
+        "st_select_kegiatan", "st_select_kelompok_rentan", "st_select_kota_referensi", "st_select_lokasi",
+        "st_select_pembacaan_cuaca", "st_select_pengguna", "st_select_pengguna_by_username", "st_select_pengguna_lengkap",
+        "st_simpan_kelompok_rentan", "st_simpan_penilaian",
+        "st_ubah_status_kegiatan",
+        "st_update_insiden", "st_update_kegiatan", "st_update_lokasi", "st_update_password", "st_update_pengguna",
+        "st_upsert_pembacaan_cuaca",
+    };
+
+    /// <summary>Melempar ArgumentException jika nama bukan salah satu fungsi yang diizinkan (dipanggil sebelum koneksi dibuka).</summary>
+    public static void PastikanFungsiAman(string namaFungsi)
+    {
+        if (namaFungsi is null || !NamaFungsiAman().IsMatch(namaFungsi) || !FungsiDiizinkan.Contains(namaFungsi))
+            throw new ArgumentException($"Nama fungsi tidak aman atau tidak diizinkan: '{namaFungsi}'.", nameof(namaFungsi));
+    }
 
     private readonly NpgsqlConnection _koneksi;
     private NpgsqlTransaction? _transaksi;
@@ -43,9 +67,14 @@ internal sealed partial class SesiDb : IAsyncDisposable
         }
     }
 
-    /// <summary>SELECT * FROM fungsi(p_a => @p_a, ...) dan memetakan tiap baris.</summary>
+    /// <summary>
+    /// SELECT * FROM fungsi(p_a => @p_a, ...) dan memetakan tiap baris. Jika pemetaan sebuah baris melempar
+    /// <see cref="ArgumentException"/> (baris database yang tidak sesuai model), hasilnya <see cref="GalatDataException"/>
+    /// "Data &lt;entitas&gt; id N di database tidak valid: …" (id dibaca dari kolom <c>id</c> bila ada).
+    /// <paramref name="entitas"/> kosong = nama fungsi dipakai sebagai nama entitas.
+    /// </summary>
     public async Task<List<TR>> JalankanFungsiAsync<TR>(string namaFungsi, Action<NpgsqlParameterCollection> isi,
-        Func<NpgsqlDataReader, TR> peta, CancellationToken ct = default)
+        Func<NpgsqlDataReader, TR> peta, CancellationToken ct = default, string? entitas = null)
     {
         ArgumentNullException.ThrowIfNull(peta);
         try
@@ -53,7 +82,17 @@ internal sealed partial class SesiDb : IAsyncDisposable
             await using var cmd = BuatPerintah($"SELECT * FROM {{0}}", namaFungsi, isi);
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             var hasil = new List<TR>();
-            while (await reader.ReadAsync(ct)) hasil.Add(peta(reader));
+            while (await reader.ReadAsync(ct))
+            {
+                try
+                {
+                    hasil.Add(peta(reader));
+                }
+                catch (ArgumentException e)
+                {
+                    throw BarisTidakValid(entitas ?? namaFungsi, reader, e);
+                }
+            }
             return hasil;
         }
         catch (Exception e) when (PenerjemahGalat.Terjemahkan(e) is { } galat)
@@ -79,6 +118,21 @@ internal sealed partial class SesiDb : IAsyncDisposable
         }
     }
 
+    private static GalatDataException BarisTidakValid(string entitas, NpgsqlDataReader reader, ArgumentException e)
+    {
+        string id = "";
+        try
+        {
+            int kolom = reader.GetOrdinal("id");
+            if (!reader.IsDBNull(kolom)) id = " id " + Convert.ToString(reader.GetValue(kolom), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        catch (Exception)
+        {
+            // kolom id tidak ada: pesan tanpa id
+        }
+        return new GalatDataException($"Data {entitas}{id} di database tidak valid: {e.Message}", e);
+    }
+
     public async Task KomitAsync(CancellationToken ct = default)
     {
         if (_transaksi is null) return;
@@ -95,8 +149,7 @@ internal sealed partial class SesiDb : IAsyncDisposable
 
     private NpgsqlCommand BuatPerintah(string pola, string namaFungsi, Action<NpgsqlParameterCollection> isi)
     {
-        if (!NamaFungsiAman().IsMatch(namaFungsi))
-            throw new ArgumentException($"Nama fungsi tidak aman: '{namaFungsi}'.", nameof(namaFungsi));
+        PastikanFungsiAman(namaFungsi);
         ArgumentNullException.ThrowIfNull(isi);
 
         var cmd = new NpgsqlCommand { Connection = _koneksi, Transaction = _transaksi };
@@ -124,7 +177,14 @@ internal sealed partial class SesiDb : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_transaksi is not null) await _transaksi.DisposeAsync();
-        await _koneksi.DisposeAsync();
+        try
+        {
+            if (_transaksi is not null) await _transaksi.DisposeAsync();
+        }
+        finally
+        {
+            // Koneksi harus kembali ke pool walau membuang transaksi (rollback) gagal.
+            await _koneksi.DisposeAsync();
+        }
     }
 }

@@ -96,7 +96,7 @@ CREATE TABLE pengguna (
     -- Aturan sama dengan Pengguna.Username di Core: huruf kecil a-z, angka, '_' dan '.', 3-30 karakter.
     username       text NOT NULL UNIQUE CHECK (username ~ '^[a-z0-9_.]{3,30}$'),
     password_hash  text NOT NULL CHECK (char_length(password_hash) > 0),
-    nama           text NOT NULL CHECK (char_length(btrim(nama)) > 0),
+    nama           text NOT NULL CHECK (char_length(btrim(nama)) BETWEEN 1 AND 80),
     peran          text NOT NULL CHECK (peran IN ('admin','petugas')),
     aktif          boolean NOT NULL DEFAULT true,
     dibuat_pada    timestamp NOT NULL DEFAULT fn_sekarang_wib()
@@ -131,7 +131,7 @@ COMMENT ON TABLE kelompok_rentan IS
 CREATE TABLE kegiatan (
     id               integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lokasi_id        integer NOT NULL REFERENCES lokasi(id) ON DELETE CASCADE,
-    nama             text NOT NULL CHECK (char_length(btrim(nama)) BETWEEN 1 AND 120),
+    nama             text NOT NULL CHECK (char_length(btrim(nama)) BETWEEN 1 AND 100),
     mulai            timestamp NOT NULL,
     selesai          timestamp NOT NULL,
     intensitas       text NOT NULL DEFAULT 'sedang' CHECK (intensitas IN ('ringan','sedang','berat')),
@@ -143,6 +143,8 @@ CREATE TABLE kegiatan (
     dibuat_pada      timestamp NOT NULL DEFAULT fn_sekarang_wib(),
     diperbarui_pada  timestamp NOT NULL DEFAULT fn_sekarang_wib(),
     CONSTRAINT ck_kegiatan_waktu CHECK (selesai > mulai),
+    -- sama dengan Kegiatan.DurasiMaksimalJam di Core
+    CONSTRAINT ck_kegiatan_durasi CHECK (selesai - mulai <= interval '12 hours'),
     -- jenis_olahraga dan profil_peserta harus sama-sama terisi (kegiatan olahraga) atau sama-sama kosong (kegiatan umum)
     CONSTRAINT ck_kegiatan_olahraga_lengkap CHECK ((jenis_olahraga IS NULL) = (profil_peserta IS NULL))
 );
@@ -153,10 +155,11 @@ CREATE TABLE pembacaan_cuaca (
     id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lokasi_id     integer NOT NULL REFERENCES lokasi(id) ON DELETE CASCADE,
     waktu         timestamp NOT NULL,
-    suhu_c        double precision NOT NULL,
+    suhu_c        double precision NOT NULL CHECK (suhu_c BETWEEN -50 AND 70),   -- sama dengan PembacaanCuaca.SuhuMinC/SuhuMaksC
     kelembapan    double precision NOT NULL CHECK (kelembapan BETWEEN 0 AND 100),
-    suhu_semu_c   double precision,
-    indeks_uv     double precision CHECK (indeks_uv IS NULL OR indeks_uv >= 0),
+    -- bukan NaN/Infinity (model PembacaanCuaca menolaknya); NaN > -Infinity benar tetapi NaN < Infinity salah
+    suhu_semu_c   double precision CHECK (suhu_semu_c IS NULL OR (suhu_semu_c > '-Infinity' AND suhu_semu_c < 'Infinity')),
+    indeks_uv     double precision CHECK (indeks_uv IS NULL OR (indeks_uv >= 0 AND indeks_uv < 'Infinity')),
     diambil_pada  timestamp NOT NULL DEFAULT fn_sekarang_wib(),
     UNIQUE (lokasi_id, waktu)
 );
@@ -166,7 +169,7 @@ COMMENT ON TABLE pembacaan_cuaca IS
 CREATE TABLE penilaian_risiko (
     id             integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lokasi_id      integer NOT NULL REFERENCES lokasi(id) ON DELETE CASCADE,
-    kegiatan_id    integer REFERENCES kegiatan(id) ON DELETE SET NULL,
+    kegiatan_id    integer REFERENCES kegiatan(id) ON DELETE CASCADE,
     waktu          timestamp NOT NULL,
     metode         text NOT NULL CHECK (metode IN ('heat_index','wbgt')),
     nilai_c        double precision NOT NULL,
@@ -176,7 +179,7 @@ CREATE TABLE penilaian_risiko (
     CHECK (level_efektif >= level_dasar)
 );
 COMMENT ON TABLE penilaian_risiko IS
-  'Hasil penilaian risiko per jam: nilai heat index/WBGT, level dasar, dan level efektif. kegiatan_id kosong = penilaian umum lokasi (dashboard).';
+  'Hasil penilaian risiko per jam: nilai heat index/WBGT, level dasar, dan level efektif. kegiatan_id kosong = penilaian umum lokasi (dashboard). Satu baris per (lokasi, kegiatan atau 0, waktu, metode): ux_penilaian_risiko. Menghapus kegiatan menghapus penilaiannya (CASCADE).';
 
 CREATE TABLE checklist_aksi (
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -197,7 +200,7 @@ CREATE TABLE insiden (
     waktu         timestamp NOT NULL,
     kategori      text NOT NULL CHECK (kategori IN ('pingsan','dehidrasi','kram_panas','kelelahan_panas','heat_stroke','lainnya')),
     jumlah_orang  integer NOT NULL CHECK (jumlah_orang >= 1),
-    tindakan      text,
+    tindakan      text CHECK (tindakan IS NULL OR char_length(tindakan) <= 500),   -- sama dengan Insiden.TindakanMaksimal
     dicatat_oleh  integer REFERENCES pengguna(id) ON DELETE SET NULL
 );
 COMMENT ON TABLE insiden IS
@@ -211,6 +214,9 @@ CREATE INDEX ix_penilaian_risiko_lokasi_waktu ON penilaian_risiko (lokasi_id, wa
 CREATE INDEX ix_insiden_lokasi_waktu          ON insiden          (lokasi_id, waktu DESC);
 CREATE INDEX ix_kegiatan_lokasi_mulai         ON kegiatan         (lokasi_id, mulai);
 CREATE INDEX ix_penilaian_risiko_kegiatan     ON penilaian_risiko (kegiatan_id) WHERE kegiatan_id IS NOT NULL;
+-- Keunikan penilaian (kegiatan_id NULL = penilaian umum, dipetakan ke 0 karena id identity selalu >= 1).
+-- Dasar ON CONFLICT di st_simpan_penilaian, sehingga penyimpanan bersamaan tidak menggandakan baris.
+CREATE UNIQUE INDEX ux_penilaian_risiko ON penilaian_risiko (lokasi_id, COALESCE(kegiatan_id, 0), waktu, metode);
 CREATE INDEX ix_checklist_aksi_aksi           ON checklist_aksi   (aksi_id);
 
 -- -----------------------------------------------------------------------------

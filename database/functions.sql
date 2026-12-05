@@ -37,6 +37,8 @@ BEGIN
         JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public'
           AND (p.proname LIKE 'st\_%' OR p.proname IN ('fn_ringkasan_bulanan', 'fn_jam_berbahaya'))
+          -- jangan menyentuh fungsi milik ekstensi (mis. nama berawalan st_ dari PostGIS)
+          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
     LOOP
         EXECUTE 'DROP FUNCTION ' || r.sig;
     END LOOP;
@@ -100,6 +102,17 @@ $$
     SELECT u.id, u.username, u.password_hash, u.nama, u.peran, u.aktif, u.dibuat_pada
     FROM pengguna u
     WHERE u.username = p_username;
+$$;
+
+-- Semua pengguna sekaligus dengan password_hash (satu kueri; pengganti N+1 st_select_pengguna_by_username).
+-- Hanya untuk lapisan Data yang memuat objek Pengguna; hash tidak boleh sampai ke layar atau log.
+CREATE FUNCTION st_select_pengguna_lengkap()
+RETURNS TABLE (id integer, username text, password_hash text, nama text, peran text, aktif boolean, dibuat_pada timestamp)
+LANGUAGE sql STABLE AS
+$$
+    SELECT u.id, u.username, u.password_hash, u.nama, u.peran, u.aktif, u.dibuat_pada
+    FROM pengguna u
+    ORDER BY u.id;
 $$;
 
 -- =============================================================================
@@ -361,9 +374,12 @@ $$;
 -- =============================================================================
 -- PENILAIAN RISIKO
 -- =============================================================================
--- Simpan massal (idempoten): untuk setiap pasangan (waktu, metode) pada (lokasi, kegiatan) yang sama,
--- baris lama dihapus lalu diganti, sehingga penyegaran tiap 10 menit tidak menggandakan data.
--- p_kegiatan_id NULL = penilaian umum lokasi. Semua array sejajar. Mengembalikan jumlah baris tersimpan.
+-- Simpan massal (idempoten dan aman bila dipanggil bersamaan): INSERT ... ON CONFLICT pada indeks unik
+-- ux_penilaian_risiko (lokasi, kegiatan atau 0, waktu, metode), jadi penyegaran tiap 10 menit, atau dua
+-- penyegaran yang berbarengan, tidak menggandakan data. Pasangan (waktu, metode) ganda dalam satu panggilan:
+-- yang terakhir (indeks array terbesar) menang. Baris diurutkan (waktu, metode) agar dua panggilan bersamaan
+-- mengunci baris dengan urutan sama (tanpa deadlock).
+-- p_kegiatan_id NULL = penilaian umum lokasi. Semua array sejajar. Mengembalikan jumlah baris disisipkan atau diperbarui.
 CREATE FUNCTION st_simpan_penilaian(
     p_lokasi_id integer, p_kegiatan_id integer, p_waktu timestamp[], p_metode text[],
     p_nilai_c double precision[], p_level_dasar smallint[], p_level_efektif smallint[]
@@ -384,17 +400,19 @@ BEGIN
         RETURN 0;
     END IF;
 
-    DELETE FROM penilaian_risiko pr
-    USING unnest(p_waktu, p_metode) AS t(waktu, metode)
-    WHERE pr.lokasi_id = p_lokasi_id
-      AND pr.kegiatan_id IS NOT DISTINCT FROM p_kegiatan_id
-      AND pr.waktu = t.waktu
-      AND pr.metode = t.metode;
-
     INSERT INTO penilaian_risiko (lokasi_id, kegiatan_id, waktu, metode, nilai_c, level_dasar, level_efektif)
-    SELECT p_lokasi_id, p_kegiatan_id, t.waktu, t.metode, t.nilai, t.dasar, t.efektif
-    FROM unnest(p_waktu, p_metode, p_nilai_c, p_level_dasar, p_level_efektif)
-         AS t(waktu, metode, nilai, dasar, efektif);
+    SELECT p_lokasi_id, p_kegiatan_id, d.waktu, d.metode, d.nilai, d.dasar, d.efektif
+    FROM (
+        SELECT DISTINCT ON (t.waktu, t.metode) t.waktu, t.metode, t.nilai, t.dasar, t.efektif
+        FROM unnest(p_waktu, p_metode, p_nilai_c, p_level_dasar, p_level_efektif)
+             WITH ORDINALITY AS t(waktu, metode, nilai, dasar, efektif, urut)
+        ORDER BY t.waktu, t.metode, t.urut DESC
+    ) d
+    ON CONFLICT (lokasi_id, COALESCE(kegiatan_id, 0), waktu, metode) DO UPDATE
+       SET nilai_c       = EXCLUDED.nilai_c,
+           level_dasar   = EXCLUDED.level_dasar,
+           level_efektif = EXCLUDED.level_efektif,
+           dibuat_pada   = fn_sekarang_wib();
     GET DIAGNOSTICS v_n = ROW_COUNT;
     RETURN v_n;
 END
@@ -591,5 +609,5 @@ $$;
 -- Komentar dokumentasi singkat
 COMMENT ON FUNCTION fn_ringkasan_bulanan(integer, integer, integer) IS 'Ringkasan bulanan satu baris: hari per level (level efektif tertinggi harian), insiden, kegiatan dipindah/dibatalkan.';
 COMMENT ON FUNCTION fn_jam_berbahaya(integer, date, smallint) IS 'Jam pada satu tanggal dengan level_efektif >= p_level_min.';
-COMMENT ON FUNCTION st_simpan_penilaian(integer, integer, timestamp[], text[], double precision[], smallint[], smallint[]) IS 'Simpan massal penilaian_risiko (idempoten per lokasi, kegiatan, waktu, metode).';
+COMMENT ON FUNCTION st_simpan_penilaian(integer, integer, timestamp[], text[], double precision[], smallint[], smallint[]) IS 'Simpan massal penilaian_risiko (upsert atomik per lokasi, kegiatan, waktu, metode; aman bersamaan).';
 COMMENT ON FUNCTION st_upsert_pembacaan_cuaca(integer, timestamp[], double precision[], double precision[], double precision[], double precision[]) IS 'Upsert massal cache cuaca (ON CONFLICT lokasi_id, waktu).';
