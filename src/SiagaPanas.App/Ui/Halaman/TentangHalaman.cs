@@ -101,6 +101,7 @@ public sealed class TentangHalaman : HalamanBasis
 
             s = Seksi("Level efektif dan jam aman");
             s.Butir("Level naik satu tingkat (maksimal Bahaya Ekstrem) jika lokasi punya kelompok rentan (anak, lansia, ibu hamil, penyakit kronis, pekerja lapangan), atau kegiatan luar ruang berintensitas berat. Kenaikan hanya berlaku mulai level Waspada.");
+            s.Butir("WHO dan CDC menyebut kelompok ini lebih berisiko saat panas. Besaran kenaikan satu tingkat adalah keputusan desain konservatif SiagaPanas, bukan aturan baku dari sumber mana pun.");
             s.Butir("Lapangan/rute olahraga tidak menambah level untuk kegiatan olahraga, karena ambang WBGT sudah dibedakan per profil peserta.");
             s.Butir("Kegiatan luar ruang bentrok jika ada jam berlevel Sangat Waspada atau lebih. \"Sarankan jam aman\" mencari jendela pertama sepanjang durasi kegiatan yang semua jamnya Aman/Waspada, pukul 05.00–21.00, sampai 7 hari ke depan.");
             s.Butir("Jika data prakiraan untuk sebagian jam kegiatan belum ada, hasil ditandai \"belum lengkap\" (tidak dianggap aman).");
@@ -116,6 +117,8 @@ public sealed class TentangHalaman : HalamanBasis
             s.Tautan("Roberts WO dkk. (2023). ACSM Expert Consensus Statement on Exertional Heat Illness. Current Sports Medicine Reports 22(4):134–149. doi:10.1249/JSR.0000000000001058.",
                 ("doi:10.1249/JSR.0000000000001058", "https://doi.org/10.1249/JSR.0000000000001058"));
             s.Tautan("Bureau of Meteorology (Australia): About the WBGT and Apparent Temperature indices.", ("About the WBGT", "https://www.bom.gov.au/info/thermal_stress/"));
+            s.Tautan("WHO Europe: Heatwaves (kelompok rentan).", ("Heatwaves", "https://www.who.int/europe/health-topics/heatwaves"));
+            s.Tautan("CDC: Heat and Health, Risk Factors.", ("Risk Factors", "https://www.cdc.gov/heat-health/risk-factors/index.html"));
             s.Paragraf("Stull R. (2011). Wet-Bulb Temperature from Relative Humidity and Air Temperature. J. Appl. Meteor. Climatol. 50:2267–2269.");
             s.Paragraf("NIOSH (2016). Criteria for a Recommended Standard: Occupational Exposure to Heat and Hot Environments (Publikasi 2016-106).");
 

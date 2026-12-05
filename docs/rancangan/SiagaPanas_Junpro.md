@@ -48,7 +48,7 @@ Rubrik produk tetap berlaku untuk proyek akhir (`junpro/Modul 1/MODUL 1.pdf` hlm
 4. **kemasan agar instalasi dan konfigurasi sederhana** → `paket/` + GitHub Release (§8);
 5. **uji dengan framework Black Box Testing seperti Lab 10.2** → `docs/uji-blackbox.md` (§8).
 
-Hasilnya dikumpulkan ke "Worksheet Homework Modul 10 – Minimum Viable Product". [placeholder: konfirmasi ke asisten apakah untuk pengerjaan mandiri tetap dikumpulkan lewat worksheet itu, atau cukup lewat repo dan Release]
+Hasilnya dikumpulkan ke "Worksheet Homework Modul 10 – Minimum Viable Product". Keputusan pemilik (5 Des 2026): worksheet itu terlewat, jadi bukti MVP dikumpulkan lewat repo dan Release (lihat §11).
 
 ### ⚠️ Prasyarat: kamu memakai macOS
 
@@ -79,9 +79,9 @@ Perangkat Windows: laptop teman, dipakai untuk menjalankan dan menguji UI.
 | Info BMKG | Hanya cuaca umum; tidak ada keputusan kegiatan, kelompok rentan, atau laporan |
 | OSHA-NIOSH Heat Safety Tool | Konteks AS dan perorangan; tanpa jadwal, checklist, insiden, atau laporan institusi |
 | Aplikasi cuaca umum ("RealFeel") | Tidak ada tindakan, riwayat, atau multi-lokasi |
-| Garmin Connect / Strava (cuaca saat latihan) | Menampilkan cuaca untuk atlet perorangan; tidak memberi keputusan *jalan/batasi/batalkan* untuk sebuah acara berdasarkan profil peserta. [placeholder: cek fitur heat/WBGT terbaru] |
+| Garmin Connect / Strava (cuaca saat latihan) | Menampilkan cuaca untuk atlet perorangan; Garmin menyesuaikan estimasi VO2 max dan Training Status saat suhu di atas 22 °C (aklimatisasi panas, hanya aktivitas GPS); Strava hanya menampilkan cuaca di halaman aktivitas (pelanggan). Keduanya tanpa WBGT/heat index bawaan dan tanpa keputusan *jalan/batasi/batalkan* untuk sebuah acara berdasarkan profil peserta (`docs/riset/pesaing-garmin-strava.md`, diakses 5 Des 2026) |
 
-[placeholder: cek ulang fitur terkini tiap pesaing]
+[placeholder: cek ulang fitur terkini pesaing selain Garmin/Strava]
 
 ---
 
@@ -237,7 +237,7 @@ Tidak ditemukan kategori heat index resmi BMKG/Kemenkes (`docs/riset/kategori-pa
 
 - **Rumus pendekatan (sWBGT, dipakai Biro Meteorologi Australia):** `WBGT ≈ 0,567·T + 0,393·e + 3,94`, dengan T = suhu udara (°C) dan e = tekanan uap air (hPa) = `RH/100 × 6,105 × exp(17,27·T / (237,7 + T))` ([arXiv 2025](https://arxiv.org/pdf/2509.17526), [Wikipedia](https://en.wikipedia.org/wiki/Wet-bulb_globe_temperature)).
 - **Keterbatasan (wajib ditulis di halaman Tentang):** rumus ini mengasumsikan radiasi cukup tinggi dan angin lemah. Hasilnya cenderung terlalu tinggi saat mendung, berangin, atau matahari rendah, dan sedikit terlalu rendah saat terik dengan kelembapan rendah. Untuk keputusan keselamatan, ini adalah **perkiraan konservatif**, bukan pengganti alat ukur WBGT di lapangan.
-- **Ambang aksi:** ACSM 2023 Expert Consensus Statement, Tabel 7, Kategori wilayah 3 (iklim lembap subtropis/tropis; `docs/riset/wbgt-acsm-2023.md`). WBGT dibulatkan 1 desimal, batas tercetak inklusif. **Belum terlatih/belum aklimatisasi:** ≤18,3 normal; 18,4–25,6 tambah istirahat; 25,7–27,8 kurangi intensitas dan durasi; 27,9–30,0 istirahat:kerja 1:1; ≥30,1 batalkan. **Terlatih/aklimatisasi:** ≤25,6 normal; 25,7–27,8 tambah istirahat; 27,9–30,0 durasi <2 jam; 30,1–32,2 maks. 1 jam; ≥32,3 batalkan. Corrigendum ACSM belum diperiksa (lihat file riset).
+- **Ambang aksi:** ACSM 2023 Expert Consensus Statement, Tabel 7, Kategori wilayah 3 (iklim lembap subtropis/tropis; `docs/riset/wbgt-acsm-2023.md`). WBGT dibulatkan 1 desimal, batas tercetak inklusif. **Belum terlatih/belum aklimatisasi:** ≤18,3 normal; 18,4–25,6 tambah istirahat; 25,7–27,8 kurangi intensitas dan durasi; 27,9–30,0 istirahat:kerja 1:1; ≥30,1 batalkan. **Terlatih/aklimatisasi:** ≤25,6 normal; 25,7–27,8 tambah istirahat; 27,9–30,0 durasi <2 jam; 30,1–32,2 maks. 1 jam; ≥32,3 batalkan. Corrigendum ACSM (Curr Sports Med Rep 22(4):132–133, DOI 10.1249/JSR.0000000000001048) meralat versi 2021; Tabel 7 yang dipakai berasal dari artikel pengganti 2023. Isi ralat belum dibaca langsung (berbayar), jadi perubahan pada Tabel 7, jika ada, belum terverifikasi (`docs/riset/wbgt-acsm-2023.md`).
 - **Pemilihan metode:** kegiatan dengan `jenis_olahraga` terisi memakai `MetodeWbgt`; selain itu memakai `MetodeHeatIndex`. Dashboard lokasi umum tetap menampilkan heat index.
 - **Perubahan 5 Des 2026 (disetujui pemilik): WBGT siang/malam.** sWBGT murni membuat malam lembap Indonesia hampir selalu "batalkan", karena rumusnya mengasumsikan ada radiasi matahari. Maka `KalkulatorWbgt` memilih rumus per jam:
   - Jam bermatahari, yaitu radiasi langsung (DNI) ≥ 120 W/m² (batas *sunshine* WMO), **atau radiasi tidak diketahui** (pilihan konservatif): sWBGT BoM seperti di atas.
@@ -249,7 +249,7 @@ Tidak ditemukan kategori heat index resmi BMKG/Kemenkes (`docs/riset/kategori-pa
 
 `min(4, level_dasar + 1)` jika lokasi punya kelompok rentan dan level_dasar ≥ 1, atau jika kegiatan luar ruang ber-intensitas berat. Aturan ini bisa diatur per jenis lokasi.
 
-[placeholder: rujukan medis untuk aturan ini]
+Kelompok rentan (lansia, bayi dan anak, ibu hamil, penyakit kronis) dan pekerja berat luar ruang diakui lebih berisiko oleh WHO dan CDC. Besaran +1 level adalah keputusan desain konservatif SiagaPanas, sejalan secara kualitatif dengan NWS HeatRisk dan saran NIOSH, tetapi bukan aturan baku dari sumber mana pun (`docs/riset/kelompok-rentan.md`, disetujui pemilik 5 Des 2026).
 
 ### Jam aman terdekat
 
@@ -457,7 +457,7 @@ Sudah terjawab (5 Des 2026, lihat `docs/riset/`): NIU, perangkat Windows, katego
 
 Diputuskan (5 Des 2026): responsi 9 Des 2026 (live demo → PPT → tanya jawab); worksheet MVP Modul 10 terlewat, jadi bukti MVP cukup di repo: GitHub Release v1.0 berisi zip paket, `PANDUAN_PENGGUNAAN.md`, dan tabel uji black-box `docs/uji-blackbox.md` (tetap dikerjakan).
 
+Diisi dari riset dan disetujui (5 Des 2026): corrigendum ACSM (§6, isi ralat belum terverifikasi), pesaing Garmin/Strava (§1), rujukan kelompok rentan (§6, besaran +1 tetap keputusan desain).
+
 Masih terbuka:
-- [placeholder: corrigendum ACSM 2023 terhadap Tabel 7]
-- [placeholder: fitur heat/WBGT di Garmin/Strava untuk analisis pesaing]
-- [placeholder: rujukan medis aturan kenaikan level untuk kelompok rentan]
+- [placeholder: cek ulang fitur terkini pesaing selain Garmin/Strava (§1)]

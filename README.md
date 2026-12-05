@@ -669,8 +669,8 @@ Isi bagian ini sama dengan halaman Tentang. Setiap angka punya sumber di `docs/r
 **Keterbatasan dan disclaimer**
 - sWBGT adalah pendekatan dari suhu dan kelembapan; hasilnya cenderung terlalu tinggi saat mendung, berangin, atau matahari rendah. Ia bukan pengganti alat ukur WBGT di lapangan.
 - Koefisien Stull dikonfirmasi dari sumber sekunder (situs makalah memblokir akses otomatis), dan Tw psikrometrik dipakai sebagai pengganti suhu bola basah alami tanpa koreksi bias. Ambang keras 120 W/m² menimbulkan lonjakan nilai di batasnya.
-- Corrigendum ACSM 2023 terhadap Tabel 7 belum diperiksa. [placeholder: corrigendum ACSM 2023 terhadap Tabel 7]
-- Aturan kenaikan level untuk kelompok rentan adalah keputusan desain. [placeholder: rujukan medis aturan kenaikan level kelompok rentan]
+- Corrigendum ACSM (DOI 10.1249/JSR.0000000000001048) meralat versi 2021; Tabel 7 berasal dari artikel pengganti 2023. Isi ralat belum dibaca langsung, jadi perubahan pada Tabel 7, jika ada, belum terverifikasi ([`wbgt-acsm-2023.md`](docs/riset/wbgt-acsm-2023.md)).
+- Kelompok rentan dan pekerja berat luar ruang diakui lebih berisiko oleh WHO dan CDC. Besaran +1 level adalah keputusan desain konservatif SiagaPanas, sejalan secara kualitatif dengan NWS HeatRisk dan saran NIOSH, tetapi bukan aturan baku ([`kelompok-rentan.md`](docs/riset/kelompok-rentan.md)).
 - Koordinat lokasi contoh adalah perkiraan, bukan hasil geocoding resmi per bangunan.
 - **SiagaPanas bukan alat medis dan bukan pengganti peringatan resmi BMKG, tenaga kesehatan, atau alat ukur WBGT.** Keputusan keselamatan tetap di tangan penyelenggara.
 
