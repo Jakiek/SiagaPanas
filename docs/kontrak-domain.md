@@ -23,6 +23,9 @@ Konversi dilakukan di satu tempat: `SiagaPanas.Core.Model.KodeDb` (`KeDb(enum)` 
 
 - **Heat index (kegiatan umum dan dashboard):** level dasar menurut kategori NOAA (°C): Aman < 26,7; Waspada 26,7–32,2; Sangat Waspada 32,2–39,4; Bahaya 39,4–51,7; Bahaya Ekstrem ≥ 51,7. Batas bawah inklusif.
 - **WBGT (kegiatan dengan `JenisOlahraga` terisi):** sWBGT BoM, level dan aksi dari tabel `ambang_wbgt` per `ProfilPeserta`. Profil kosong diperlakukan sebagai `BelumTerlatih` (konservatif).
+  - Sumbernya ACSM 2023 Tabel 7, Kategori wilayah 3 (`docs/riset/wbgt-acsm-2023.md`). Setiap profil punya 5 pita (level 0–4) dengan batas **tercetak** di resolusi 0,1 °C: `wbgt_min_c` dan `wbgt_max_c` inklusif. Pita pertama mulai di 0, pita terakhir `max = NULL`.
+  - Pencarian: WBGT dibulatkan ke 1 desimal (`MidpointRounding.AwayFromZero`), lalu dicari pita dengan `min ≤ v ≤ max`. Pita harus bersambung: `min` berikutnya = `max` sebelumnya + 0,1.
+  - Belum terlatih: 0–18,3 / 18,4–25,6 / 25,7–27,8 / 27,9–30,0 / ≥ 30,1 (batalkan). Terlatih: 0–25,6 / 25,7–27,8 / 27,9–30,0 / 30,1–32,2 / ≥ 32,3 (batalkan).
 - **Level efektif:** `min(4, dasar + Lokasi.PenyesuaianLevel(kegiatan))`, dan penyesuaian hanya berlaku jika dasar ≥ Waspada. Penyesuaian dasar = 1 jika lokasi punya kelompok rentan (jumlah > 0), atau kegiatan luar ruang berintensitas berat. `LokasiOlahraga` tidak menambah level untuk kegiatan olahraga, karena ambang WBGT sudah dibedakan per profil peserta (menghindari hitung ganda).
 - **Bentrok:** kegiatan luar ruang dengan setidaknya satu jam di `[Mulai, Selesai)` berlevel efektif ≥ Sangat Waspada.
 - **Jam aman:** jendela pertama sepanjang durasi kegiatan (dibulatkan ke atas per jam), dengan semua jamnya berlevel efektif ≤ Waspada, dalam jam operasional 05.00–21.00, dicari mulai waktu yang diminta sampai 7 hari ke depan.
