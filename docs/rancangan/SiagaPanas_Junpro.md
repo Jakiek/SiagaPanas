@@ -397,16 +397,16 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 - **Selesai jika:** ketiga butir rubrik dokumentasi terpenuhi (Git, info akses demo, panduan singkat) dan keempat butir MVP Modul 10 punya bukti di repo
 
 ### Fase 9: Persiapan responsi [Mac + Windows untuk gladi]
-- [ ] Skrip demo dan persiapan H-1 (§10), video cadangan
+- [ ] Skrip demo dan rekaman video demo dengan OBS (§10)
 - [ ] Slide singkat (masalah, solusi, arsitektur, OOP, database, demo, keterbatasan)
 - [ ] Latihan pertanyaan (§10)
-- [ ] Responsi Selasa, 9 Des 2026: live demo, lalu presentasi PPT, lalu tanya jawab
+- [ ] Responsi Selasa, 9 Des 2026: video demo, lalu presentasi PPT, lalu tanya jawab
 
 ---
 
 ## 10. Mekanisme demo & pertanyaan penguji
 
-**Format responsi: Selasa, 9 Des 2026.** Urutannya live demo aplikasi, lalu presentasi PPT, lalu tanya jawab (keputusan pemilik, 5 Des 2026).
+**Format responsi: Selasa, 9 Des 2026.** Demo aplikasi berupa **video rekaman** (direkam dengan OBS di laptop Windows, mengikuti skenario di bawah), lalu presentasi PPT dan tanya jawab (keputusan pemilik 5–6 Des 2026; semula live demo).
 
 ### Persiapan H-1
 - Jalankan `seed.sql` dari nol.
@@ -431,7 +431,7 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 | Masalah | Solusi |
 |---|---|
 | Internet putus | Mode offline (data cache atau data contoh) |
-| PostgreSQL tidak jalan | Script `setup.sql` siap, atau video cadangan |
+| PostgreSQL tidak jalan saat perekaman | Jalankan ulang `setup.sql`, lalu rekam ulang bagian itu |
 | Aplikasi galat | Lihat `data/galat.log`, lalu buka ulang |
 
 ### Pertanyaan yang kemungkinan muncul
@@ -456,7 +456,7 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 
 Sudah terjawab (5 Des 2026, lihat `docs/riset/`): NIU, perangkat Windows, kategori resmi Indonesia (tidak ada → NOAA), sumber `aksi_rekomendasi`, 12 kota, ambang WBGT ACSM 2023, nilai acuan NWS, lisensi QuestPDF dan batas Open-Meteo, format tabel black-box.
 
-Diputuskan (5 Des 2026): responsi 9 Des 2026 (live demo → PPT → tanya jawab); worksheet MVP Modul 10 terlewat, jadi bukti MVP cukup di repo: GitHub Release v1.0 berisi zip paket, `PANDUAN_PENGGUNAAN.md`, dan tabel uji black-box `docs/uji-blackbox.md` (tetap dikerjakan).
+Diputuskan (5 Des 2026): responsi 9 Des 2026 (video demo → PPT → tanya jawab); worksheet MVP Modul 10 terlewat, jadi bukti MVP cukup di repo: GitHub Release v1.0 berisi zip paket, `PANDUAN_PENGGUNAAN.md`, dan tabel uji black-box `docs/uji-blackbox.md` (tetap dikerjakan).
 
 Diisi dari riset dan disetujui (5 Des 2026): corrigendum ACSM (§6, isi ralat belum terverifikasi), pesaing Garmin/Strava (§1), rujukan kelompok rentan (§6, besaran +1 tetap keputusan desain).
 

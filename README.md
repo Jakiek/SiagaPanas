@@ -604,7 +604,7 @@ curl "http://localhost:5080/api/jam-aman?lat=-7.7956&lon=110.3695&durasi_jam=2&p
 
 ## 10. Mekanisme demo
 
-**Format responsi: Selasa, 9 Des 2026.** Urutannya live demo aplikasi, lalu presentasi PPT, lalu tanya jawab.
+**Format responsi: Selasa, 9 Des 2026.** Demo aplikasi berupa **video rekaman** (direkam dengan OBS di laptop Windows, mengikuti skenario di bawah), lalu presentasi PPT dan tanya jawab.
 
 Ringkasan dari §10 [`docs/rancangan/SiagaPanas_Junpro.md`](docs/rancangan/SiagaPanas_Junpro.md).
 
@@ -629,7 +629,7 @@ Ringkasan dari §10 [`docs/rancangan/SiagaPanas_Junpro.md`](docs/rancangan/Siaga
 | Masalah | Solusi |
 |---|---|
 | Internet putus | Mode offline (data cache atau data contoh) |
-| PostgreSQL tidak jalan | Skrip `setup.sql` siap dijalankan, atau video cadangan |
+| PostgreSQL tidak jalan saat perekaman | Jalankan ulang skrip `setup.sql`, lalu rekam ulang bagian itu |
 | Aplikasi galat | Lihat `data/galat.log`, lalu buka ulang |
 
 ---
@@ -704,7 +704,7 @@ Hasil terakhir (5 Des 2026): 519 test lulus, 1 dilewati (test jaringan); dengan 
 - [x] Fase 7 (sebagian): mode offline, log galat, skrip `paket/`
 - [ ] Fase 7 (sisa): uji black-box di Windows, uji offline dan instalasi bersih dari zip, GitHub Release v1.0
 - [ ] Fase 8: screenshot tiap halaman, Pages aktif
-- [ ] Fase 9: skrip demo, video cadangan, slide, latihan pertanyaan
+- [ ] Fase 9: skrip demo, video demo, slide, latihan pertanyaan
 
 Bukti MVP Modul 10 ada di repo ini: GitHub Release v1.0 (zip paket), [`PANDUAN_PENGGUNAAN.md`](PANDUAN_PENGGUNAAN.md), dan tabel uji black-box [`docs/uji-blackbox.md`](docs/uji-blackbox.md).
 
