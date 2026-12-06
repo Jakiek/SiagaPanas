@@ -335,8 +335,8 @@ Satu fase diakhiri satu PR ke `main` dengan deskripsi singkat. Commit kecil dan 
 Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac, menjalankan dan menguji UI di laptop Windows .
 
 ### Fase 0: Persiapan [Mac]
-- [ ] Mac: .NET 10 SDK (sudah ada), Docker untuk PostgreSQL 17/18. Laptop Windows disiapkan saat sesi UI pertama
-- [ ] Repo `SiagaPanas` (publik), branch NIU, `.gitignore`, `.gitattributes`, README kerangka, `_config.yml`
+- [x] Mac: .NET 10 SDK (sudah ada), Docker untuk PostgreSQL 17/18. Laptop Windows disiapkan saat sesi UI pertama
+- [x] Repo `SiagaPanas` (publik), branch NIU, `.gitignore`, `.gitattributes`, README kerangka, `_config.yml`
 - [x] Solution dengan 5 project (§3), lalu `Program.cs` yang membuka form kosong
 - **Selesai jika:** semua project ter-build di Mac (App dengan `-p:EnableWindowsTargeting=true`), `dotnet test` hijau, Pages aktif
 
@@ -349,7 +349,7 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 ### Fase 2: Database [Mac]
 - [x] `setup.sql`, `functions.sql`, `seed.sql` (akun demo, 3 lokasi contoh, data cuaca contoh)
 - [x] `tests/uji_db.sql`
-- [ ] ERD (gambar) untuk README
+- [x] ERD (gambar) untuk README
 - **Selesai jika:** DB bisa dibuat ulang dari nol dengan `psql -f` (PostgreSQL di Docker) dan uji lulus
 
 ### Fase 3: Data layer [Mac]
@@ -384,21 +384,21 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 ### Fase 7: Ketahanan, kemasan, dan uji black-box [Mac + Windows]
 - [x] [Mac] Mode offline (logika cache), log galat, pesan error ramah, semua teks UTF-8
 - [x] [Mac] Skrip `paket/` (§8): publish App + Api single-file, salin SQL, panduan, dan `.bat`, lalu zip
-- [ ] [Mac] Susun tabel kasus uji black-box di `docs/uji-blackbox.md` (positif dan negatif per halaman, dialog, dan endpoint)
-- [ ] [Windows] Jalankan uji black-box pada build Release dari zip paket, isi kolom reaksi sistem dan hasil
-- [ ] [Windows] Uji mode offline (cabut internet saat aplikasi jalan) dan uji instalasi bersih dari zip mengikuti `PANDUAN_PENGGUNAAN.md`
-- [ ] GitHub Release v1.0 berisi `SiagaPanas-1.0.zip`
+- [x] [Mac] Susun tabel kasus uji black-box di `docs/uji-blackbox.md` (positif dan negatif per halaman, dialog, dan endpoint)
+- [x] [Windows] Jalankan uji black-box pada build Release dari zip paket, isi kolom reaksi sistem dan hasil
+- [x] [Windows] Uji mode offline (cabut internet saat aplikasi jalan) dan uji instalasi bersih dari zip mengikuti `PANDUAN_PENGGUNAAN.md`
+- [x] GitHub Release v1.0 berisi `SiagaPanas-1.0.zip`
 - **Selesai jika:** semua baris uji black-box "Sesuai" (atau galatnya tercatat dan diperbaiki), dan orang lain bisa menjalankan aplikasi hanya dari Release dan panduan
 
 ### Fase 8: Dokumentasi [Mac + Windows untuk screenshot]
-- [ ] README lengkap (§8), class diagram dan ERD sesuai kode akhir, screenshot tiap halaman
-- [ ] `PANDUAN_PENGGUNAAN.md` (§8)
-- [ ] Pages aktif dan menampilkan README
+- [x] README lengkap (§8), class diagram dan ERD sesuai kode akhir, screenshot tiap halaman
+- [x] `PANDUAN_PENGGUNAAN.md` (§8)
+- [x] Pages aktif dan menampilkan README
 - **Selesai jika:** ketiga butir rubrik dokumentasi terpenuhi (Git, info akses demo, panduan singkat) dan keempat butir MVP Modul 10 punya bukti di repo
 
 ### Fase 9: Persiapan responsi [Mac + Windows untuk gladi]
 - [ ] Skrip demo dan rekaman video demo dengan OBS (§10)
-- [ ] Slide singkat (masalah, solusi, arsitektur, OOP, database, demo, keterbatasan)
+- [x] Slide singkat (masalah, solusi, arsitektur, OOP, database, demo, keterbatasan)
 - [ ] Latihan pertanyaan (§10)
 - [ ] Responsi Selasa, 9 Des 2026: video demo, lalu presentasi PPT, lalu tanya jawab
 

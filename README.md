@@ -43,26 +43,26 @@ Alur kode: **Halaman (App) → Layanan (Core) → Repositori (Data) → PostgreS
 
 ### Fitur dokumen ide → implementasi
 
-Kolom status memakai istilah: **Selesai** = kode ada, ter-build, dan (untuk Core/Data/API) lulus test; **UI belum diuji** = halaman ter-build di Mac tetapi belum pernah dijalankan di Windows (uji menunggu sesi Windows).
+Kolom status: **Selesai** = kode ada, lulus test otomatis, dan halamannya lolos uji black-box di Windows (6 Des 2026, 59/59 Sesuai).
 
 | Fitur (dokumen ide) | Implementasi (halaman / kelas / tabel) | Status |
 |---|---|---|
 | Heat index dari prakiraan Open-Meteo | `KalkulatorHeatIndex`, `MetodeHeatIndex`, `OpenMeteoPenyediaCuaca`; tabel `pembacaan_cuaca`, `ambang_risiko` | Selesai (unit test) |
 | WBGT untuk olahraga, ambang per profil peserta | `KalkulatorWbgt`, `MetodeWbgt`, `AmbangWbgtBawaan`; tabel `ambang_wbgt` | Selesai (unit test) |
 | Level naik bila ada kelompok rentan | `AturanLevel.Efektif`, `Lokasi.PenyesuaianLevel`, `KelompokRentan`; tabel `kelompok_rentan` | Selesai (unit test) |
-| Kegiatan bentrok dan saran jam aman | `PerencanaKegiatan`, `LayananRisiko`; H3 `JadwalKegiatanHalaman`; tabel `kegiatan`, `penilaian_risiko` | Kode selesai; UI belum diuji |
-| Dashboard kondisi saat ini dan grafik 7 hari | H1 `DashboardHalaman`, `LayananRisiko`, `fn_jam_berbahaya` | Kode selesai; UI belum diuji |
-| Kelola lokasi dan kelompok rentan, cari nama → koordinat | H2 `LokasiSayaHalaman`, `OpenMeteoGeocoder`, `RepositoriLokasi`; tabel `lokasi` | Kode selesai; UI belum diuji |
-| Checklist harian per lokasi dan level | H4 `AksiInsidenHalaman` (tab Checklist), `RepositoriChecklist`; tabel `aksi_rekomendasi`, `checklist_aksi` | Kode selesai; UI belum diuji |
-| Pencatatan insiden | H4 (tab Insiden), `Insiden`, `RepositoriInsiden`; tabel `insiden` | Kode selesai; UI belum diuji |
-| Jelajah 12 kota | H5 `JelajahKotaHalaman`, `LayananJelajah`; tabel `kota_referensi` | Kode selesai; UI belum diuji |
-| Laporan bulanan dan ekspor PDF | H6 `LaporanHalaman`, `PembuatPdfLaporan` (QuestPDF), `RepositoriLaporan`, `fn_ringkasan_bulanan` | PDF sudah dirender di Mac; UI belum diuji |
-| Login dua peran, password PBKDF2 | D1 `DialogMasuk`, `LayananAkun`, `PasswordHasher`, `Admin`/`Petugas`; tabel `pengguna` | Core selesai (test); UI belum diuji |
-| Koneksi DB, mode offline, kelola pengguna | D2 `DialogPengaturan`, `CachePenyediaCuaca`, `DataContohCuaca` | Logika offline selesai (test); UI belum diuji |
-| Halaman Tentang (metodologi, atribusi, disclaimer) | H7 `TentangHalaman` | Kode selesai; UI belum diuji |
+| Kegiatan bentrok dan saran jam aman | `PerencanaKegiatan`, `LayananRisiko`; H3 `JadwalKegiatanHalaman`; tabel `kegiatan`, `penilaian_risiko` | Selesai; diuji di Windows |
+| Dashboard kondisi saat ini dan grafik 7 hari | H1 `DashboardHalaman`, `LayananRisiko`, `fn_jam_berbahaya` | Selesai; diuji di Windows |
+| Kelola lokasi dan kelompok rentan, cari nama → koordinat | H2 `LokasiSayaHalaman`, `OpenMeteoGeocoder`, `RepositoriLokasi`; tabel `lokasi` | Selesai; diuji di Windows |
+| Checklist harian per lokasi dan level | H4 `AksiInsidenHalaman` (tab Checklist), `RepositoriChecklist`; tabel `aksi_rekomendasi`, `checklist_aksi` | Selesai; diuji di Windows |
+| Pencatatan insiden | H4 (tab Insiden), `Insiden`, `RepositoriInsiden`; tabel `insiden` | Selesai; diuji di Windows |
+| Jelajah 12 kota | H5 `JelajahKotaHalaman`, `LayananJelajah`; tabel `kota_referensi` | Selesai; diuji di Windows |
+| Laporan bulanan dan ekspor PDF | H6 `LaporanHalaman`, `PembuatPdfLaporan` (QuestPDF), `RepositoriLaporan`, `fn_ringkasan_bulanan` | Selesai; PDF diuji di Windows |
+| Login dua peran, password PBKDF2 | D1 `DialogMasuk`, `LayananAkun`, `PasswordHasher`, `Admin`/`Petugas`; tabel `pengguna` | Selesai; diuji di Windows |
+| Koneksi DB, mode offline, kelola pengguna | D2 `DialogPengaturan`, `CachePenyediaCuaca`, `DataContohCuaca` | Selesai; diuji di Windows |
+| Halaman Tentang (metodologi, atribusi, disclaimer) | H7 `TentangHalaman` | Selesai; diuji di Windows |
 | Web API read-only | `SiagaPanas.Api` (6 endpoint, OpenAPI) | Selesai (test dan smoke test di Mac) |
-| Kemasan instalasi | `paket/buat-paket.sh` / `.ps1`, `Jalankan-*.bat` | Publish `.exe` dari Mac terbukti; GitHub Release v1.0 belum dibuat |
-| Uji black-box (format Lab 10.2) | [`docs/uji-blackbox.md`](docs/uji-blackbox.md) | Tabel kasus disusun; kolom hasil diisi di Windows |
+| Kemasan instalasi | `paket/buat-paket.sh` / `.ps1`, `Jalankan-*.bat` | Selesai; [GitHub Release v1.0](https://github.com/Jakiek/SiagaPanas/releases/tag/v1.0), instalasi bersih diuji di Windows |
+| Uji black-box (format Lab 10.2) | [`docs/uji-blackbox.md`](docs/uji-blackbox.md) | 59/59 Sesuai (Windows, 6 Des 2026) |
 
 ---
 
@@ -684,9 +684,9 @@ Isi bagian ini sama dengan halaman Tentang. Setiap angka punya sumber di `docs/r
 | Test integrasi Data | CRUD semua tabel ke PostgreSQL; dilewati bila `SIAGAPANAS_TES_DB` tidak diatur | `SIAGAPANAS_TES_DB=<connection string> dotnet test` |
 | Test API | `WebApplicationFactory`, kasus berhasil dan input salah per endpoint | termasuk `dotnet test` |
 | Uji SQL | Constraint, CASCADE, fungsi, trigger dalam transaksi yang di-ROLLBACK | `bash alat/siapkan-db.sh` (cetak `uji_db: SEMUA LULUS`) |
-| Uji black-box (format Lab 10.2) | Kasus positif/negatif per halaman, dialog, dan endpoint | [`docs/uji-blackbox.md`](docs/uji-blackbox.md), diisi di Windows |
+| Uji black-box (format Lab 10.2) | Kasus positif/negatif per halaman, dialog, dan endpoint | [`docs/uji-blackbox.md`](docs/uji-blackbox.md): 59/59 Sesuai |
 
-Hasil terakhir (5 Des 2026): 519 test lulus, 1 dilewati (test jaringan); dengan database Docker semuanya lulus. **UI belum pernah dijalankan; uji di Windows masih menunggu.**
+Hasil terakhir (5 Des 2026): 519 test lulus, 1 dilewati (test jaringan); dengan database Docker semuanya lulus. Uji black-box di Windows (6 Des 2026): 59/59 kasus Sesuai.
 
 ---
 
@@ -698,13 +698,13 @@ Hasil terakhir (5 Des 2026): 519 test lulus, 1 dilewati (test jaringan); dengan 
 - [x] Fase 2 Database: `setup.sql`, `functions.sql`, `seed.sql`, `uji_db.sql` (ERD ada di README ini)
 - [x] Fase 3 Data layer dan login PBKDF2
 - [x] Fase 3b Web API (6 endpoint, test, `.http`)
-- [x] Fase 4 UI kerangka, shell, D1, D2 (ter-build; belum dijalankan)
-- [x] Fase 5 halaman inti H1, H2, H3, H7 (ter-build; belum dijalankan)
-- [x] Fase 6 halaman pelengkap H4, H5, H6, kelola pengguna (ter-build; belum dijalankan)
+- [x] Fase 4 UI kerangka, shell, D1, D2 (diuji di Windows)
+- [x] Fase 5 halaman inti H1, H2, H3, H7 (diuji di Windows)
+- [x] Fase 6 halaman pelengkap H4, H5, H6, kelola pengguna (diuji di Windows)
 - [x] Fase 7 (sebagian): mode offline, log galat, skrip `paket/`
-- [ ] Fase 7 (sisa): uji black-box di Windows, uji offline dan instalasi bersih dari zip, GitHub Release v1.0
-- [ ] Fase 8: screenshot tiap halaman, Pages aktif
-- [ ] Fase 9: skrip demo, video demo, slide, latihan pertanyaan
+- [x] Fase 7 (sisa): uji black-box di Windows, uji offline dan instalasi bersih dari zip, GitHub Release v1.0
+- [x] Fase 8: screenshot tiap halaman, Pages aktif
+- [ ] Fase 9: video demo dan latihan pertanyaan (slide selesai)
 
-Bukti MVP Modul 10 ada di repo ini: GitHub Release v1.0 (zip paket), [`PANDUAN_PENGGUNAAN.md`](PANDUAN_PENGGUNAAN.md), dan tabel uji black-box [`docs/uji-blackbox.md`](docs/uji-blackbox.md).
+Bukti MVP Modul 10 ada di repo ini: [GitHub Release v1.0](https://github.com/Jakiek/SiagaPanas/releases/tag/v1.0) (zip paket), [`PANDUAN_PENGGUNAAN.md`](PANDUAN_PENGGUNAAN.md), dan tabel uji black-box [`docs/uji-blackbox.md`](docs/uji-blackbox.md).
 
