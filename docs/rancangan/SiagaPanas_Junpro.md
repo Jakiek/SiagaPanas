@@ -217,7 +217,7 @@ T dalam °F, RH dalam %.
    lalu terapkan dua penyesuaian NOAA (RH sangat rendah atau sangat tinggi).
 3. Konversi hasilnya ke °C.
 
-`apparent_temperature` dari Open-Meteo ditampilkan sebagai pembanding saja.
+`apparent_temperature` dari Open-Meteo hanya disimpan sebagai data pembanding, tidak dipakai untuk menentukan level.
 
 Nilai acuan unit test: 8 titik bagan resmi NWS (`docs/riset/heat-index-nws.md`).
 

@@ -78,7 +78,7 @@ public sealed class TentangHalaman : HalamanBasis
             tabelHi.TambahBaris(TabelTeks.SelLevel(LevelRisiko.Bahaya), TabelTeks.Sel("39,4–51,7 °C"), TabelTeks.Sel("Danger: kram dan kelelahan panas mungkin; heat stroke mungkin pada paparan lama."));
             tabelHi.TambahBaris(TabelTeks.SelLevel(LevelRisiko.BahayaEkstrem), TabelTeks.Sel("≥ 51,7 °C"), TabelTeks.Sel("Extreme danger: heat stroke sangat mungkin."));
             s.TambahTabel(tabelHi);
-            s.Paragraf("BMKG dan Kemenkes belum menerbitkan kategori heat index resmi, sehingga dipakai kategori NOAA. apparent_temperature dari Open-Meteo hanya ditampilkan sebagai pembanding.", sekunder: true);
+            s.Paragraf("BMKG dan Kemenkes belum menerbitkan kategori heat index resmi, sehingga dipakai kategori NOAA. apparent_temperature dari Open-Meteo hanya disimpan sebagai data pembanding, tidak dipakai untuk menentukan level.", sekunder: true);
 
             s = Seksi("WBGT (kegiatan olahraga)");
             s.Paragraf("Untuk kegiatan olahraga, risiko dinilai dengan perkiraan WBGT (wet bulb globe temperature), ukuran yang dipakai pedoman keselamatan olahraga.");
