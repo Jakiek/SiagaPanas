@@ -107,6 +107,7 @@ public static class Tema
         Font = tebal ? Tebal : Dasar,
         ForeColor = sekunder ? TeksSekunder : TeksUtama,
         BackColor = Color.Transparent,
+        UseMnemonic = false, // "&" tampil apa adanya (mis. "Aksi & Insiden")
     };
 
     /// <summary>Kotak teks seragam; lebar mengikuti sel (Anchor kiri-kanan).</summary>

@@ -21,6 +21,7 @@ public abstract class TombolDasar : Button
         Font = Tema.Dasar;
         Cursor = Cursors.Hand;
         UseVisualStyleBackColor = false;
+        UseMnemonic = false; // "&" tampil apa adanya (mis. "Simpan & cek")
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         MinimumSize = new Size(96, 34);
@@ -67,6 +68,7 @@ public sealed class TombolMenu : Button
         FlatAppearance.MouseOverBackColor = Tema.SidebarHover;
         FlatAppearance.MouseDownBackColor = Tema.SidebarHover;
         UseVisualStyleBackColor = false;
+        UseMnemonic = false;
         Font = Tema.Dasar;
         TextAlign = ContentAlignment.MiddleLeft;
         Padding = new Padding(16, 0, 0, 0);

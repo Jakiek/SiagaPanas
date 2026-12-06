@@ -84,7 +84,8 @@ public sealed class LaporanHalaman : HalamanBasis
         akar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         akar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         akar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        akar.RowStyles.Add(new RowStyle(SizeType.Absolute, 130));
+        // Tinggi dari ukuran font (bukan piksel tetap) agar label KPI tidak terpotong pada skala tampilan > 100%.
+        akar.RowStyles.Add(new RowStyle(SizeType.Absolute, Tema.JudulKartu.Height + Tema.AngkaBesar.Height + Tema.Dasar.Height + 48));
         akar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         akar.Controls.Add(atas, 0, 0);
         akar.Controls.Add(_labelKosong, 0, 1);

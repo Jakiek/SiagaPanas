@@ -19,7 +19,7 @@ public sealed class TabChecklistHarian : UserControl
     private readonly DateTimePicker _tanggal = new()
     {
         Format = DateTimePickerFormat.Custom,
-        CustomFormat = "dddd, dd MMMM yyyy",
+        CustomFormat = "dd/MM/yyyy", // numerik: nama hari/bulan DateTimePicker ikut bahasa Windows, bukan id-ID
         Font = Tema.Dasar,
         Width = 230,
         Anchor = AnchorStyles.Left,
@@ -194,6 +194,8 @@ public sealed class TabChecklistHarian : UserControl
                 baris.Tag = item.AksiId;
                 string? sumber = _sumber.GetValueOrDefault(item.AksiId);
                 baris.Cells[KolomTeks].ToolTipText = string.IsNullOrWhiteSpace(sumber) ? "Sumber tidak dicantumkan." : "Sumber: " + sumber;
+                // Tanpa ini DataGridView menampilkan nilai mentah "True"/"False" sebagai tooltip sel centang.
+                baris.Cells[KolomCentang].ToolTipText = "Centang jika aksi sudah dilakukan.";
             }
         }
         finally

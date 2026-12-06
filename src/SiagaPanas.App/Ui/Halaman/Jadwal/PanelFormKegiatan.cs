@@ -20,7 +20,7 @@ internal sealed class PanelFormKegiatan : TableLayoutPanel
     private static readonly DateTime DasarJam = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
     private readonly TextBox _nama = Tema.BuatKotakTeks();
-    private readonly DateTimePicker _tanggal = BuatPemilihWaktu("dd MMM yyyy", false);
+    private readonly DateTimePicker _tanggal = BuatPemilihWaktu("dd/MM/yyyy", false);
     private readonly DateTimePicker _jam = BuatPemilihWaktu("HH:mm", true);
     private readonly NumericUpDown _durasi = PembantuFormHalaman.BuatAngka(DurasiMin, DurasiMaks, 1, 0.5m);
     private readonly ComboBox _intensitas = PembantuFormHalaman.BuatCombo();

@@ -18,7 +18,7 @@ public sealed class TabInsiden : UserControl
     private readonly DateTimePicker _tanggal = new()
     {
         Format = DateTimePickerFormat.Custom,
-        CustomFormat = "dd MMM yyyy",
+        CustomFormat = "dd/MM/yyyy", // numerik: nama bulan DateTimePicker ikut bahasa Windows
         Font = Tema.Dasar,
         Anchor = AnchorStyles.Left | AnchorStyles.Right,
         Margin = new Padding(3, 4, 3, 4),
