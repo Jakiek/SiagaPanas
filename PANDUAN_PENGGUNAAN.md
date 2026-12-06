@@ -9,7 +9,7 @@ SiagaPanas membantu penyelenggara memantau risiko panas, menjadwalkan kegiatan, 
 1. Ekstrak `SiagaPanas-1.0.zip`, lalu buka folder hasil ekstraksi.
 2. Pasang PostgreSQL 17 atau 18 beserta alat baris perintahnya. Simpan password yang dibuat saat instalasi. [Unduh PostgreSQL untuk Windows](https://www.postgresql.org/download/windows/).
 3. Jalankan `Siapkan-Database.bat`. Tekan Enter untuk memakai user `postgres`, masukkan password PostgreSQL, lalu tunggu pesan **BERHASIL**. Skrip membuat database `siagapanas` dan menjalankan `setup.sql`, `functions.sql`, lalu `seed.sql`. Jika database itu sudah ada, skrip menghapus dan membuat ulang isi skema `public`, termasuk data yang sudah dicatat.
-4. Jalankan `Jalankan-SiagaPanas.bat`. Pada peluncuran pertama, skrip membuat `app\appsettings.json` dan berhenti sementara. Ikuti petunjuk di jendela skrip untuk mengganti `GANTI_PASSWORD` dengan password PostgreSQL, simpan berkas, lalu tekan tombol apa saja untuk membuka aplikasi.
+4. Jalankan `Jalankan-SiagaPanas.bat`. Pada peluncuran pertama, skrip membuat `app\appsettings.json`, membuka berkas itu di Notepad, dan berhenti sementara. Ganti `GANTI_PASSWORD` dengan password PostgreSQL, simpan berkas, lalu tekan tombol apa saja untuk membuka aplikasi. Selama `GANTI_PASSWORD` belum diganti, skrip tidak menjalankan aplikasi.
 
 ## 2. Konfigurasi database
 
@@ -84,7 +84,7 @@ Admin dapat membuka ketujuh halaman dan mengelola pengguna. Petugas dapat membuk
 
 ## 4. Web API
 
-1. Jalankan `Jalankan-API.bat`. Jika skrip membuat `api\appsettings.json`, ganti `GANTI_PASSWORD` dengan password PostgreSQL, simpan berkas, lalu tekan tombol apa saja.
+1. Jalankan `Jalankan-API.bat`. Jika `api\appsettings.json` masih berisi `GANTI_PASSWORD`, skrip membuka berkas itu di Notepad. Ganti dengan password PostgreSQL, simpan berkas, lalu tekan tombol apa saja.
 2. API berjalan di `http://localhost:5080`. Buka `/api/kesehatan` di browser untuk melihat status server. [Cek status API](http://localhost:5080/api/kesehatan).
 3. Jalankan contoh berikut dari terminal Windows. Contoh yang memerlukan koordinat memakai Yogyakarta. Permintaan jam aman memakai waktu WIB saat ini. Tambahkan `&mulai=YYYY-MM-DDTHH:mm` ke URL jika ingin menentukan tanggal dan jam mulai.
 
