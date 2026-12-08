@@ -76,12 +76,12 @@ Perangkat Windows: laptop teman, dipakai untuk menjalankan dan menguji UI.
 
 | Pesaing | Celah yang diisi SiagaPanas |
 |---|---|
-| Info BMKG | Hanya cuaca umum; tidak ada keputusan kegiatan, kelompok rentan, atau laporan |
-| OSHA-NIOSH Heat Safety Tool | Konteks AS dan perorangan; tanpa jadwal, checklist, insiden, atau laporan institusi |
-| Aplikasi cuaca umum ("RealFeel") | Tidak ada tindakan, riwayat, atau multi-lokasi |
+| Info BMKG | Cuaca, peringatan suhu ekstrem, dan imbauan umum; sistem peringatan dini panas masih dikembangkan bersama PMI (belum terverifikasi dari situs BMKG yang menolak akses otomatis). Tanpa keputusan kegiatan per profil peserta, jam aman, checklist, atau laporan |
+| OSHA-NIOSH Heat Safety Tool | Heat index (bukan WBGT) per jam, level risiko, dan rekomendasi umum untuk pekerja perorangan di AS; tanpa profil peserta, keputusan kegiatan, checklist, insiden, atau laporan institusi |
+| Aplikasi cuaca umum ("RealFeel") | Suhu terasa dan lokasi favorit tersimpan; tanpa keputusan kegiatan, checklist, insiden, atau laporan |
 | Garmin Connect / Strava (cuaca saat latihan) | Menampilkan cuaca untuk atlet perorangan; Garmin menyesuaikan estimasi VO2 max dan Training Status saat suhu di atas 22 °C (aklimatisasi panas, hanya aktivitas GPS); Strava hanya menampilkan cuaca di halaman aktivitas (pelanggan). Keduanya tanpa WBGT/heat index bawaan dan tanpa keputusan *jalan/batasi/batalkan* untuk sebuah acara berdasarkan profil peserta (`docs/riset/pesaing-garmin-strava.md`, diakses 5 Des 2026) |
 
-[placeholder: cek ulang fitur terkini pesaing selain Garmin/Strava]
+Sumber baris BMKG, OSHA-NIOSH, dan RealFeel: `docs/riset/pesaing-lain.md` (diakses 8 Des 2026).
 
 ---
 
@@ -397,9 +397,9 @@ Label tempat kerja: **[Mac]** seluruhnya di Mac; **[Mac + Windows]** kode di Mac
 - **Selesai jika:** ketiga butir rubrik dokumentasi terpenuhi (Git, info akses demo, panduan singkat) dan keempat butir MVP Modul 10 punya bukti di repo
 
 ### Fase 9: Persiapan responsi [Mac + Windows untuk gladi]
-- [ ] Skrip demo dan rekaman video demo dengan OBS (§10)
+- [ ] Skrip demo dan rekaman video demo dengan OBS (§10). Rekaman per adegan selesai 6 Des; tinggal penyuntingan
 - [x] Slide singkat (masalah, solusi, arsitektur, OOP, database, demo, keterbatasan)
-- [ ] Latihan pertanyaan (§10)
+- [ ] Latihan pertanyaan (§10). Bank pertanyaan dan jawaban sudah disiapkan
 - [ ] Responsi Selasa, 9 Des 2026: video demo, lalu presentasi PPT, lalu tanya jawab
 
 ---
@@ -460,5 +460,4 @@ Diputuskan (5 Des 2026): responsi 9 Des 2026 (video demo → PPT → tanya jawab
 
 Diisi dari riset dan disetujui (5 Des 2026): corrigendum ACSM (§6, isi ralat belum terverifikasi), pesaing Garmin/Strava (§1), rujukan kelompok rentan (§6, besaran +1 tetap keputusan desain).
 
-Masih terbuka:
-- [placeholder: cek ulang fitur terkini pesaing selain Garmin/Strava (§1)]
+Tidak ada placeholder terbuka. Pesaing selain Garmin/Strava diisi dari `docs/riset/pesaing-lain.md` (8 Des 2026); baris BMKG tetap ditandai belum terverifikasi penuh.
